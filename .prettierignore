@@ -1,0 +1,7 @@
+dist/
+release/
+coverage/
+reports/
+public/
+screenshots/
+package-lock.json
