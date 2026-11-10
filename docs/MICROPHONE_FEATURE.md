@@ -31,8 +31,8 @@ Players can toggle the microphone on/off by clicking the mic button:
 - **Mic Off**: Click the button to start listening
 - **Mic On**: Click the button again to stop listening
 - Visual feedback:
-    - Grey mic icon with "TAP TO SPEAK" = Mic is off
-    - Red pulsing mic icon = Mic is actively listening
+  - Grey mic icon with "TAP TO SPEAK" = Mic is off
+  - Red pulsing mic icon = Mic is actively listening
 
 ### Ending a Battle
 
