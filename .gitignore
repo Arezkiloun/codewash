@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+release/
+
+# Test and metrics reports
+coverage/
+reports/
+
+# Subject files, never pushed
+*.zip
+*.pdf
+!docs/**/*.pdf
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+._*
+*.log
