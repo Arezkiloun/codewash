@@ -36,6 +36,8 @@ Découpage du projet en deux parties autonomes. Chacun avance de son côté, les
 
 Pour démarrer : `git clone`, `./scripts/setup.sh` (ou `.\scripts\setup.ps1`), `npm run check`.
 
+**Blocage connu** : sur l'organisation `EpitechBachelorPromo2028`, les jobs GitHub Actions ne démarrent pas (« recent account payments have failed or your spending limit needs to be increased », constaté le 2026-11-10). Théo le remonte à l'équipe pédagogique. En attendant, `npm run check` en local est obligatoire avant chaque merge, avec le résultat collé dans la PR. C'est une entrée du registre de dette tant que ce n'est pas réglé.
+
 ## Propriété des fichiers
 
 Règle : on ne modifie pas un fichier de l'autre zone sans PR relue par l'autre. Pour un besoin dans la zone de l'autre, on ouvre une issue ou on demande.
