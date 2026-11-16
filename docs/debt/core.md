@@ -46,3 +46,22 @@ Format and statuses follow `docs/PLAN.md`. Scale for impact and likelihood: Low,
 3. C-03 and C-08: extract save loading into a pure, versioned and validated module.
 4. C-05 then C-01: extract combat rules into a pure domain module, then split `App` into hooks. C-23 and C-24 go with this step: once the handlers read the latest state from one place, side effects can leave the state updaters without breaking the voice callback.
 5. C-09: one component per mini-game behind a registry, needed by the trivia game and New game+.
+
+## Measures
+
+Taken on `src/App.jsx`, before (tag `baseline`) and after the core refactors. Reproduce with:
+
+```sh
+npx eslint --no-ignore --rule '{"complexity":["warn",1]}' -f json <file>   # cyclomatic complexity per function
+npx vitest run --coverage                                                 # coverage of src/
+```
+
+| Metric                                  | Baseline               | After                                 |
+| --------------------------------------- | ---------------------- | ------------------------------------- |
+| Lines of `App.jsx` (Prettier formatted) | 1,681                  | 1,314                                 |
+| `localStorage` calls in `App.jsx`       | 27                     | 0                                     |
+| Functions in `App.jsx`                  | 55                     | 47                                    |
+| Sum of cyclomatic complexity            | 286                    | 186                                   |
+| Most complex function                   | 31 (save upgrade loop) | 17 (`handleSuccessHit`, wrong answer) |
+| Combat state update                     | 24, inside `App`       | `resolveHit`, pure, 100% covered      |
+| Line coverage of `src/`                 | 0%                     | 87%                                   |
