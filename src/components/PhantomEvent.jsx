@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { HOSTILE_MOBS } from '../constants/gameData';
 import { playSuccessfulHit } from '../utils/soundManager';
+import { storage, STORAGE_KEYS } from '../infra/storage';
+import { clock } from '../infra/clock';
 
-const PHANTOM_COOLDOWN_KEY = 'phantomEvent_lastSpawn_v1';
 const MIN_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
 const MAX_COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
 const FLIGHT_DURATION_MS = 8000; // 8 seconds to cross the screen (slow enough for a child to click)
@@ -18,8 +19,8 @@ const PhantomEvent = ({ battlingSkillId, onAwardLevel, onPhantomCaught }) => {
 
     // Schedule the next phantom spawn
     const scheduleNextSpawn = useCallback(() => {
-        const lastSpawn = parseInt(localStorage.getItem(PHANTOM_COOLDOWN_KEY) || '0', 10);
-        const now = Date.now();
+        const lastSpawn = parseInt(storage.get(STORAGE_KEYS.phantomLastSpawn) || '0', 10);
+        const now = clock.now();
         const timeSinceLastSpawn = now - lastSpawn;
 
         // Calculate how long until we can spawn again
@@ -52,7 +53,7 @@ const PhantomEvent = ({ battlingSkillId, onAwardLevel, onPhantomCaught }) => {
         setIsActive(true);
 
         // Record spawn time
-        localStorage.setItem(PHANTOM_COOLDOWN_KEY, Date.now().toString());
+        storage.set(STORAGE_KEYS.phantomLastSpawn, clock.now());
 
         // Set timeout for when phantom reaches the other side
         if (flightTimeoutRef.current) {
