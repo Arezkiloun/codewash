@@ -18,8 +18,8 @@ export default defineConfig({
             // Ratchet: raise these after each batch of tests, never lower them without a DEBT entry
             thresholds: {
                 lines: 86,
-                functions: 49,
-                branches: 76,
+                functions: 60,
+                branches: 79,
                 statements: 86,
             },
         },
