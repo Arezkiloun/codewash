@@ -126,6 +126,34 @@ describe('profileSave', () => {
             });
         });
 
+        it('ignores a save that is not an object', () => {
+            expect(readSkills('null').math.level).toBe(1);
+            expect(readSkills('[1,2]').math.level).toBe(1);
+            expect(console.warn).toHaveBeenCalledWith('Ignored a saved profile that is not an object:', null);
+        });
+
+        it('ignores entries that are not objects', () => {
+            const skills = readSkills(JSON.stringify({ skills: { math: 'oops', reading: { level: 3 } } }));
+            expect(skills.math.level).toBe(1);
+            expect(skills.reading.level).toBe(3);
+            expect(readSkills(JSON.stringify({ skills: 'oops', math: { level: 4 } })).math.level).toBe(4);
+        });
+
+        it('resets invalid levels, XP and difficulties', () => {
+            const skills = readSkills(
+                JSON.stringify({
+                    skills: {
+                        math: { level: '5', xp: -3, difficulty: 9 },
+                        reading: { level: 0, xp: 'a', difficulty: 2.5 },
+                        writing: { level: 12, xp: 40, difficulty: 7 },
+                    },
+                }),
+            );
+            expect(skills.math).toMatchObject({ level: 1, xp: 0, difficulty: 1 });
+            expect(skills.reading).toMatchObject({ level: 1, xp: 0, difficulty: 1 });
+            expect(skills.writing).toMatchObject({ level: 12, xp: 40, difficulty: 7 });
+        });
+
         it('falls back to fresh skills and warns on a corrupted save', () => {
             expect(readSkills('{oops').math.level).toBe(1);
             expect(console.warn).toHaveBeenCalledWith('Failed to parse saved skills:', expect.any(SyntaxError));

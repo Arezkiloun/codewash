@@ -87,15 +87,35 @@ export const upgradeSkill = (skillId, skill) => {
     return skill;
 };
 
+const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const MAX_DIFFICULTY = 7;
+
+// Resets the values a corrupted or hand-edited save could break the game with. Mutates and returns `skill`.
+export const sanitizeSkill = (skill) => {
+    if (!Number.isInteger(skill.level) || skill.level < 1) skill.level = 1;
+    if (!Number.isFinite(skill.xp) || skill.xp < 0) skill.xp = 0;
+    if (!Number.isInteger(skill.difficulty) || skill.difficulty < 1 || skill.difficulty > MAX_DIFFICULTY) {
+        skill.difficulty = 1;
+    }
+    return skill;
+};
+
 // Skills of a profile. Old saves store the skills at the root, newer ones under `skills`.
+// Entries that are not objects are ignored, invalid numbers are reset.
 export const readSkills = (raw) => {
     const skills = createInitialSkills();
     try {
         if (raw) {
             const parsed = JSON.parse(raw);
-            const data = parsed.skills || parsed;
+            if (!isRecord(parsed)) {
+                console.warn('Ignored a saved profile that is not an object:', parsed);
+                return skills;
+            }
+            const data = isRecord(parsed.skills) ? parsed.skills : parsed;
             Object.keys(data).forEach((key) => {
-                skills[key] = upgradeSkill(key, { ...skills[key], ...data[key] });
+                if (!isRecord(data[key])) return;
+                skills[key] = sanitizeSkill(upgradeSkill(key, { ...skills[key], ...data[key] }));
             });
         }
     } catch (e) {
