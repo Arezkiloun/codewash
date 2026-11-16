@@ -17,10 +17,10 @@ export default defineConfig({
             reportsDirectory: 'coverage',
             // Ratchet: raise these after each batch of tests, never lower them without a DEBT entry
             thresholds: {
-                lines: 25,
-                functions: 43,
-                branches: 73,
-                statements: 25,
+                lines: 86,
+                functions: 49,
+                branches: 76,
+                statements: 86,
             },
         },
     },
