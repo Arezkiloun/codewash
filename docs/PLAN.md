@@ -160,7 +160,7 @@ Le sujet demande : démarrage instantané, écran de chargement avec le pourcent
 
 - Plus aucun push direct sur `main` à partir de maintenant. On n'a pas les droits admin du dépôt, donc pas de protection de branche technique tant que l'équipe pédagogique ne l'active pas : la règle tient par discipline, et on ne merge jamais une PR rouge. Une branche par sujet : `core/...` ou `platform/...` (ex. `platform/bug-report-transport`).
 - Une PR = une intention, petite. Titre : phrase courte en anglais + ID de dette, ex. `Extract the sound state from module globals (P-01)`. Description : entrée traitée, ce qui change, comment c'est testé, chiffres avant/après si refactor.
-- CI verte obligatoire. On rebase sur `main` avant de merger, squash merge.
+- CI verte obligatoire. On met la branche à jour avec `main` avant de merger, puis merge commit (pas de squash) pour garder chaque petit commit dans l'historique.
 - PR entièrement dans ta zone : tu merges toi-même dès que la CI est verte. PR qui touche un fichier partagé ou de l'autre zone : relecture de l'autre sous 24 h.
 - Tests : 100 % du code ajouté, au moins 80 % des lignes modifiées (la CI bloque sous 80 %).
 - `package-lock.json` en conflit : ne jamais fusionner à la main. Prendre la version de `main` puis relancer `npm install <tes dépendances>`.
