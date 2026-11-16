@@ -36,7 +36,7 @@ Découpage du projet en deux parties autonomes. Chacun avance de son côté, les
 
 Pour démarrer : `git clone`, `./scripts/setup.sh` (ou `.\scripts\setup.ps1`), `npm run check`.
 
-**Blocage connu** : sur l'organisation `EpitechBachelorPromo2028`, les jobs GitHub Actions ne démarrent pas (« recent account payments have failed or your spending limit needs to be increased », constaté le 2026-11-10). Théo le remonte à l'équipe pédagogique. En attendant, `npm run check` en local est obligatoire avant chaque merge, avec le résultat collé dans la PR. C'est une entrée du registre de dette tant que ce n'est pas réglé.
+**CI** : les runners hébergés par GitHub (`ubuntu-latest`, `windows-latest`) ne démarrent pas sur l'organisation `EpitechBachelorPromo2028` (« recent account payments have failed or your spending limit needs to be increased »). Les runners auto-hébergés de l'entreprise Epitech, partagés avec les dépôts étudiants, fonctionnent : nos jobs utilisent `runs-on: self-hosted`. Aucun runner Windows n'est disponible, donc `build-exe.yml` n'a pas de cible (zone Plateforme). La protection de `main` reste à demander à l'équipe pédagogique (rôle write seulement).
 
 ## Propriété des fichiers
 
