@@ -58,10 +58,10 @@ npx vitest run --coverage                                                 # cove
 
 | Metric                                  | Baseline               | After                                 |
 | --------------------------------------- | ---------------------- | ------------------------------------- |
-| Lines of `App.jsx` (Prettier formatted) | 1,681                  | 1,314                                 |
+| Lines of `App.jsx` (Prettier formatted) | 1,681                  | 1,292                                 |
 | `localStorage` calls in `App.jsx`       | 27                     | 0                                     |
-| Functions in `App.jsx`                  | 55                     | 47                                    |
-| Sum of cyclomatic complexity            | 286                    | 186                                   |
+| Functions in `App.jsx`                  | 55                     | 46                                    |
+| Sum of cyclomatic complexity            | 286                    | 184                                   |
 | Most complex function                   | 31 (save upgrade loop) | 17 (`handleSuccessHit`, wrong answer) |
 | Combat state update                     | 24, inside `App`       | `resolveHit`, pure, 100% covered      |
 | Line coverage of `src/`                 | 0%                     | 87%                                   |
