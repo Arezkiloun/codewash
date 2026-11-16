@@ -1,0 +1,30 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`App math battle > raises the difficulty and awards a badge when a boss is defeated 1`] = `
+{
+  "currentBoss": "Ender Dragon",
+  "currentBossAura": "rainbow",
+  "currentMiniboss": "Creaking",
+  "currentMinibossAura": "rainbow",
+  "currentMob": "Bogged",
+  "difficulty": 2,
+  "earnedBadges": [
+    1,
+  ],
+  "level": 21,
+  "lostLevel": false,
+  "mathMob": "Bogged",
+  "mathMobAura": "rainbow",
+  "memoryMob": null,
+  "mobHealth": 180,
+  "mobMaxHealth": 180,
+  "patternMob": null,
+  "patternMobAura": null,
+  "readingMob": null,
+  "readingMobAura": null,
+  "recoveryDifficulty": null,
+  "writingMob": null,
+  "writingMobAura": null,
+  "xp": 0,
+}
+`;
