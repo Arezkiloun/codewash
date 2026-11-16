@@ -211,6 +211,7 @@ const App = () => {
     };
     const loadTheme = (profileId) => {
         const saved = storage.getProfileSave(profileId);
+        if (!saved) return 'minecraft';
         try {
             return JSON.parse(saved).theme || 'minecraft';
         } catch (e) {
@@ -221,6 +222,7 @@ const App = () => {
 
     const loadStats = (profileId) => {
         const saved = storage.getProfileSave(profileId);
+        if (!saved) return getDefaultStats();
         try {
             const data = JSON.parse(saved);
             if (data.stats) {

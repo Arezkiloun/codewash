@@ -33,10 +33,10 @@ describe('App persistence on boot', () => {
         expect(storage).toMatchSnapshot();
     });
 
-    it('logs a parse warning for the theme of a fresh profile', () => {
-        // Current behavior, suspected bug: JSON.parse(null).theme throws and is swallowed by a console.warn
+    it('does not warn when a fresh profile has no save yet', () => {
+        // Fixed: JSON.parse(null).theme used to throw and log a misleading parse warning on every new profile
         bootWith();
-        expect(console.warn).toHaveBeenCalledWith('Failed to parse theme:', expect.any(TypeError));
+        expect(console.warn).not.toHaveBeenCalled();
     });
 
     it('migrates the legacy heroSkills_v23 save of profile 1', () => {
