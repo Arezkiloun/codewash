@@ -978,6 +978,9 @@ const App = () => {
         const newTheme = loadTheme(newId);
         setSkills(newSkills);
         setActiveTheme(newTheme);
+        setStats(loadStats(newId));
+        setSelectedBorder(storage.get(STORAGE_KEYS.borderEffect(newId)) || 'solid');
+        setBorderColor(storage.get(STORAGE_KEYS.borderColor(newId)) || '#FFD700');
         setCurrentProfile(newId);
     };
     const handleRenameProfile = (id, newName) => {

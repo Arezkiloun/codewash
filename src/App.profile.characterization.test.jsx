@@ -51,15 +51,17 @@ describe('App profiles and themes', () => {
         expect(saved(2).theme).toBe('spy');
     });
 
-    it('carries the stats of the previous profile into the new one', () => {
-        // Current behavior, suspected bug: handleSwitchProfile reloads skills and theme but not stats,
-        // so the save effect writes profile 1 stats into profile 2
+    it('keeps the stats and cosmetics of each profile apart', () => {
+        // Fixed: switching profile used to write the stats and border of the previous profile into the new one
         localStorage.setItem('heroSkills_v23_p1', JSON.stringify({ skills: {}, stats: { totalDeaths: 4 } }));
         localStorage.setItem('heroSkills_v23_p2', JSON.stringify({ skills: {}, stats: { totalDeaths: 0 } }));
+        localStorage.setItem('borderEffect_p1', 'rainbow');
         render(<App />);
         openSettings();
         act(() => fireEvent.click(screen.getByText(/Player 2/)));
-        expect(saved(2).stats.totalDeaths).toBe(4);
+        expect(saved(2).stats.totalDeaths).toBe(0);
         expect(saved(1).stats.totalDeaths).toBe(4);
+        expect(localStorage.getItem('borderEffect_p2')).toBe('solid');
+        expect(localStorage.getItem('borderEffect_p1')).toBe('rainbow');
     });
 });
