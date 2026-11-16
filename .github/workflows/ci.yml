@@ -12,6 +12,9 @@ concurrency:
 permissions:
   contents: read
 
+# GitHub-hosted runners are not available on the Epitech organization (billing),
+# jobs run on the enterprise self-hosted runners shared with student repositories.
+
 env:
   # The Electron binary is not needed to lint, test or build the web bundle
   ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
@@ -19,7 +22,7 @@ env:
 jobs:
   lint:
     name: Lint and format
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,7 +35,7 @@ jobs:
 
   test:
     name: Tests and coverage
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,11 +60,16 @@ jobs:
         with:
           name: coverage
           path: coverage/
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'pull_request'
+        with:
+          python-version: '3.12'
       # Gate on changed lines: at least 80% of the lines touched by the PR must be covered
       - name: Diff coverage
         if: github.event_name == 'pull_request'
         run: |
-          pipx run diff-cover coverage/cobertura-coverage.xml \
+          pip install --quiet diff-cover
+          diff-cover coverage/cobertura-coverage.xml \
             --compare-branch=origin/${{ github.base_ref }} \
             --fail-under=80 \
             --markdown-report diff-cover.md
@@ -71,7 +79,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
