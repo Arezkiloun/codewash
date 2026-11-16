@@ -52,7 +52,7 @@ import {
 import { getNewlyUnlockedAchievements, getNewTierAchievements, isAchievementUnlocked } from './utils/achievementUtils';
 import { storage, STORAGE_KEYS } from './infra/storage';
 import { readProfileSummary, readSkills, readStats, readTheme, summarizeLevels } from './domain/profileSave';
-import { recordDefeat, resolveHit } from './domain/combat';
+import { healMob, loseLevel, recordDefeat, resolveHit } from './domain/combat';
 import { clock } from './infra/clock';
 
 // Parent verification privilege constants
@@ -305,16 +305,7 @@ const App = () => {
 
                 // Boss fights: heal the boss instead of damaging the player
                 if (encounterType === 'boss') {
-                    setSkills((prev) => {
-                        const current = prev[battlingSkillId];
-                        return {
-                            ...prev,
-                            [battlingSkillId]: {
-                                ...current,
-                                mobHealth: current.mobMaxHealth, // Fully heal the boss
-                            },
-                        };
-                    });
+                    setSkills((prev) => ({ ...prev, [battlingSkillId]: healMob(prev[battlingSkillId]) }));
 
                     // Trigger boss healing animation
                     setBossHealing(battlingSkillId);
@@ -351,20 +342,7 @@ const App = () => {
 
                     // Reduce player level by 1 for the active skill (minimum level 1)
                     if (battlingSkillId) {
-                        setSkills((prev) => {
-                            const current = prev[battlingSkillId];
-                            const newLevel = Math.max(1, current.level - 1);
-                            const currentDiff = current.difficulty || 1;
-                            return {
-                                ...prev,
-                                [battlingSkillId]: {
-                                    ...current,
-                                    level: newLevel,
-                                    lostLevel: current.level > 1, // Only true if we actually lost a level
-                                    recoveryDifficulty: Math.max(1, currentDiff - 1),
-                                },
-                            };
-                        });
+                        setSkills((prev) => ({ ...prev, [battlingSkillId]: loseLevel(prev[battlingSkillId]) }));
                     }
 
                     // End battle after short delay

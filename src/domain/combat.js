@@ -137,6 +137,17 @@ export const resolveHit = ({ skill, skillId, damage, actualDamage, isInstantDefe
     return { skill: next, events };
 };
 
+// A wrong answer against a boss heals it completely
+export const healMob = (skill) => ({ ...skill, mobHealth: skill.mobMaxHealth });
+
+// Death: one level lost (never below 1), won back on the next defeat, and an easier difficulty suggested
+export const loseLevel = (skill) => ({
+    ...skill,
+    level: Math.max(1, skill.level - 1),
+    lostLevel: skill.level > 1,
+    recoveryDifficulty: Math.max(1, (skill.difficulty || 1) - 1),
+});
+
 // Stats after a defeat
 export const recordDefeat = (stats, { encounterType, mob }) => {
     const next = { ...stats, battlesThisSession: (stats.battlesThisSession || 0) + 1 };

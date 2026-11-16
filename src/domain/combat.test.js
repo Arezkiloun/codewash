@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { recordDefeat, resolveHit } from './combat';
+import { healMob, loseLevel, recordDefeat, resolveHit } from './combat';
 import { createInitialSkill } from './profileSave';
 import { calculateXPToLevel } from '../utils/gameUtils';
 
@@ -188,5 +188,30 @@ describe('recordDefeat', () => {
             totalBossesDefeated: 3,
             uniqueBossesDefeated: ['Wither'],
         });
+    });
+});
+
+describe('healMob', () => {
+    it('restores the mob to full health', () => {
+        expect(healMob({ mobHealth: 12, mobMaxHealth: 60, level: 20 })).toEqual({
+            mobHealth: 60,
+            mobMaxHealth: 60,
+            level: 20,
+        });
+    });
+});
+
+describe('loseLevel', () => {
+    it('drops one level and suggests an easier difficulty', () => {
+        expect(loseLevel({ level: 5, difficulty: 3 })).toEqual({
+            level: 4,
+            difficulty: 3,
+            lostLevel: true,
+            recoveryDifficulty: 2,
+        });
+    });
+
+    it('never goes below level 1 or difficulty 1', () => {
+        expect(loseLevel({ level: 1 })).toEqual({ level: 1, lostLevel: false, recoveryDifficulty: 1 });
     });
 });
