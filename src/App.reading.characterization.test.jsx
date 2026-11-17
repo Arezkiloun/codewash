@@ -59,21 +59,22 @@ describe('App reading battle', () => {
         expect(profile().stats).toMatchObject({ totalMobsDefeated: 1, battlesThisSession: 1 });
     });
 
-    it('does not heal a boss on a word read wrong', () => {
+    // Fixed by C-24: the voice callback used to see no battle, so the boss kept its damage
+    it('fully heals a boss on a word read wrong', () => {
         seed({ reading: { level: 20, xp: 0, difficulty: 1, mobHealth: 60, mobMaxHealth: 60 } });
         startReadingBattle();
         sayRight();
-        sayWrong();
-        // suspected bug (C-24): the voice callback sees no battle, so the boss keeps its damage
         expect(reading().mobHealth).toBe(48);
+        sayWrong();
+        expect(reading().mobHealth).toBe(60);
     });
 
-    it('keeps the level when the player dies', () => {
+    // Fixed by C-24: the voice callback used to see no battle, so no level was lost
+    it('drops a level when the player dies', () => {
         seed({ reading: { level: 5, xp: 0, difficulty: 1 } });
         startReadingBattle();
         for (let i = 0; i < 10; i++) sayWrong();
         expect(profile().stats.totalDeaths).toBe(1);
-        // suspected bug (C-24): the voice callback sees no battle, so no level is lost
-        expect(reading()).toMatchObject({ level: 5, lostLevel: false });
+        expect(reading()).toMatchObject({ level: 4, lostLevel: true, recoveryDifficulty: 1 });
     });
 });

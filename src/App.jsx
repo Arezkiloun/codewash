@@ -118,6 +118,7 @@ const App = () => {
     const [bossHealing, setBossHealing] = useState(null); // skillId of boss being healed
     const recognitionRef = useRef(null);
     const challengeDataRef = useRef(null);
+    const handleSuccessHitRef = useRef(null); // Latest hit handler, for the speech recognition callback
     const damageIdRef = useRef(0); // Counter for generating unique damage number IDs
     const loginTrackedRef = useRef(false); // Track if we've already recorded today's login
     const [bgmVol, setBgmVol] = useState(0.3);
@@ -465,6 +466,11 @@ const App = () => {
         }
     };
 
+    // The speech recognition callback outlives the render that created it, so it calls the handler through this ref
+    useEffect(() => {
+        handleSuccessHitRef.current = handleSuccessHit;
+    });
+
     // Helper function to set difficulty for a specific skill
     const setSkillDifficulty = (skillId, newDiff) => {
         setSkills((prev) => {
@@ -736,11 +742,11 @@ const App = () => {
             if (currentChallenge && currentChallenge.type === 'reading') {
                 if (t === currentChallenge.answer || HOMOPHONES[currentChallenge.answer]?.includes(t)) {
                     console.log('[Speech Recognition] Correct answer!');
-                    handleSuccessHit(targetId || battlingSkillId);
+                    handleSuccessHitRef.current(targetId || battlingSkillId);
                 } else if (t && t.length >= MIN_SPOKEN_TEXT_LENGTH) {
                     // Wrong answer - trigger error feedback
                     console.log('[Speech Recognition] Wrong answer');
-                    handleSuccessHit(targetId || battlingSkillId, 'WRONG');
+                    handleSuccessHitRef.current(targetId || battlingSkillId, 'WRONG');
                 }
             }
         };
