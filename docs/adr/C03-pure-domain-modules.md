@@ -16,5 +16,5 @@ The rules that decide what happens in the game (upgrading an old save, damage, X
 ## Consequences
 
 - The rules can be tested in milliseconds without rendering, and a new mini-game (trivia) can reuse `resolveHit` instead of copying it.
-- `App.jsx` is smaller (1,681 to 1,292 lines) but still owns the wrong answer and death path, and still runs side effects inside state updaters (C-23). Moving the remaining handlers into hooks is the next step.
+- `App.jsx` is smaller (1,681 to 1,253 lines) but still owns the wrong answer and death path. Its state updaters no longer run side effects (C-23). Moving the remaining handlers into hooks is the next step.
 - Two copies of the knowledge "which game shows which card mob" existed. They are now mappings in the domain modules (`CARD_MOB_FIELDS`); merging them into the mini-game registry belongs to the New game+ work.

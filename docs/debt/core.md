@@ -27,8 +27,9 @@ Format and statuses follow `docs/PLAN.md`. Scale for impact and likelihood: Low,
 | C-20 | `src/App.jsx` (`handleReset`)                                                            | Reset writes the storage by hand then calls `window.location.reload()`, so the reset flow cannot be tested and loses the session state.                                                                                                                                                                                  | Medium | Low        | S      | P3       | Open        |
 | C-21 | Minecraft names across `src/constants/gameData.jsx`, `PixelHeart.jsx`                    | Minecraft-specific defaults and names. The Themes mission was not chosen, kept as is.                                                                                                                                                                                                                                    | Low    | Low        | M      | P3       | Accepted    |
 | C-22 | Repository settings                                                                      | Quality gates not enforced by GitHub: Actions jobs do not start (organization billing), no branch protection (no admin rights). Local `npm run check` is the gate meanwhile.                                                                                                                                             | High   | High       | S      | P1       | Open        |
-| C-23 | `src/App.jsx` (`handleSuccessHit`)                                                       | Side effects inside state updaters (`setStats`, sounds, `setTimeout` inside `setSkills` and `setPlayerHealth`). React StrictMode runs updaters twice in development, so with `npm run dev` each kill and each death is counted twice (checked: 1 kill gives `totalMobsDefeated: 2`). Production builds are not affected. | Medium | High       | M      | P2       | Open        |
-| C-24 | `src/App.jsx` (`startVoiceListener`, call to `handleSuccessHit` on a wrong word)         | The speech recognition callback keeps the `handleSuccessHit` of the render where listening started, so it reads stale `skills` and `battlingSkillId` (boss check on an old level). Not covered by tests.                                                                                                                 | Low    | Medium     | M      | P3       | Open        |
+| C-23 | `src/App.jsx` (`handleSuccessHit`)                                                       | Side effects inside state updaters (`setStats`, sounds, `setTimeout` inside `setSkills` and `setPlayerHealth`). React StrictMode runs updaters twice in development, so with `npm run dev` each kill and each death is counted twice (checked: 1 kill gives `totalMobsDefeated: 2`). Production builds are not affected. | Medium | High       | M      | P2       | Done        |
+| C-24 | `src/App.jsx` (`startVoiceListener`, call to `handleSuccessHit` on a wrong word)         | The speech recognition callback keeps the `handleSuccessHit` of the render where listening started, so it reads stale `skills` and `battlingSkillId` (boss check on an old level). Not covered by tests.                                                                                                                 | Low    | Medium     | M      | P3       | Done        |
+| C-25 | `src/App.jsx` (`startVoiceListener`, `onend`)                                            | The end callback reads `battlingSkillId` from the render where listening started. Started by a battle, that render had no battle, so listening never restarts once the browser stops it (covered by the reading tests). Started from the mic button, it may restart after the battle ends (not verified).                | Low    | Medium     | S      | P3       | Open        |
 
 ## Treated items
 
@@ -38,6 +39,8 @@ Format and statuses follow `docs/PLAN.md`. Scale for impact and likelihood: Low,
 - C-04, partly: fresh profiles no longer log parse warnings. The remaining `catch` blocks wait for the shared logger (`src/infra/logger.js`, platform zone).
 - C-07, partly: `src/infra/clock.js` is used by `App` and `PhantomEvent`. `achievementUtils.recordLoginDate` still reads `new Date()`.
 - C-11: stats, border effect and border color are reloaded on profile switch, covered by `src/App.profile.characterization.test.jsx`.
+- C-23: state updaters are pure. The hit handlers compute the next state from the render and play sounds, toasts and achievement checks once. `src/App.combat.characterization.test.jsx` checks in strict mode that a kill and a death count once.
+- C-24: the speech recognition callback calls the latest hit handler through a ref. A wrong word now heals a boss and a death costs a level, as in the other games (`src/App.reading.characterization.test.jsx`).
 
 ## Attack order for the core
 
@@ -56,12 +59,12 @@ npx eslint --no-ignore --rule '{"complexity":["warn",1]}' -f json <file>   # cyc
 npx vitest run --coverage                                                 # coverage of src/
 ```
 
-| Metric                                  | Baseline               | After                                 |
-| --------------------------------------- | ---------------------- | ------------------------------------- |
-| Lines of `App.jsx` (Prettier formatted) | 1,681                  | 1,292                                 |
-| `localStorage` calls in `App.jsx`       | 27                     | 0                                     |
-| Functions in `App.jsx`                  | 55                     | 46                                    |
-| Sum of cyclomatic complexity            | 286                    | 184                                   |
-| Most complex function                   | 31 (save upgrade loop) | 17 (`handleSuccessHit`, wrong answer) |
-| Combat state update                     | 24, inside `App`       | `resolveHit`, pure, 100% covered      |
-| Line coverage of `src/`                 | 0%                     | 87%                                   |
+| Metric                                  | Baseline               | After                            |
+| --------------------------------------- | ---------------------- | -------------------------------- |
+| Lines of `App.jsx` (Prettier formatted) | 1,681                  | 1,253                            |
+| `localStorage` calls in `App.jsx`       | 27                     | 0                                |
+| Functions in `App.jsx`                  | 55                     | 47                               |
+| Sum of cyclomatic complexity            | 286                    | 186                              |
+| Most complex function                   | 31 (save upgrade loop) | 17 (`handleRightAnswer`)         |
+| Combat state update                     | 24, inside `App`       | `resolveHit`, pure, 100% covered |
+| Line coverage of `src/`                 | 0%                     | 87%                              |
