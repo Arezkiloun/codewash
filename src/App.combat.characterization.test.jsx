@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from './App';
@@ -11,8 +12,16 @@ const math = () => profile().skills.math;
 const seed = (skills, stats = {}) =>
     localStorage.setItem('heroSkills_v23_p1', JSON.stringify({ skills, theme: 'minecraft', stats }));
 
-const startMathBattle = () => {
-    render(<App />);
+const startMathBattle = ({ strict = false } = {}) => {
+    render(
+        strict ? (
+            <StrictMode>
+                <App />
+            </StrictMode>
+        ) : (
+            <App />
+        ),
+    );
     act(() => fireEvent.click(screen.getByRole('button', { name: /calculate!/i })));
 };
 
@@ -100,6 +109,16 @@ describe('App math battle', () => {
         expect(math()).toMatchObject({ level: 21, difficulty: 2, earnedBadges: [1], mobMaxHealth: 180 });
         expect(profile().stats).toMatchObject({ totalBossesDefeated: 1 });
         expect(math()).toMatchSnapshot();
+    });
+
+    // Strict mode runs state updaters twice, as `npm run dev` does (C-23)
+    it('counts a kill and a death once in strict mode', () => {
+        startMathBattle({ strict: true });
+        for (let i = 0; i < 5; i++) hit();
+        expect(profile().stats).toMatchObject({ totalMobsDefeated: 1, battlesThisSession: 1 });
+        for (let i = 0; i < 10; i++) miss();
+        expect(profile().stats.totalDeaths).toBe(1);
+        expect(math()).toMatchObject({ level: 1, lostLevel: true });
     });
 
     it('defeats a miniboss in one hit', () => {

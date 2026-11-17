@@ -296,6 +296,19 @@ const App = () => {
         }
     }, []);
 
+    // Applies a change to the stats, then checks the achievements it unlocks.
+    // Kept out of the state updaters: React runs those twice in strict mode.
+    const updateStats = useCallback(
+        (change, newSkills = skills) => {
+            const newStats = change(stats);
+            setStats(change);
+            setTimeout(() => {
+                checkAchievements(stats, newStats, skills, newSkills);
+            }, 100);
+        },
+        [stats, skills, checkAchievements],
+    );
+
     const handleSuccessHit = (skillId, isWrong) => {
         // Handle wrong answer
         if (isWrong === 'WRONG') {
@@ -319,45 +332,30 @@ const App = () => {
             }
 
             // Non-boss encounters: damage player
-            setPlayerHealth((h) => {
-                const newH = h - 1;
-                if (newH <= 0) {
-                    // Death sequence - play UI death sound
-                    playDeath();
-                    setShowDeathOverlay(true);
-
-                    // Track death in stats
-                    setStats((prevStats) => {
-                        const newStats = {
-                            ...prevStats,
-                            totalDeaths: (prevStats.totalDeaths || 0) + 1,
-                        };
-
-                        // Check achievements after death
-                        setTimeout(() => {
-                            checkAchievements(prevStats, newStats, skills, skills);
-                        }, 100);
-
-                        return newStats;
-                    });
-
-                    // Reduce player level by 1 for the active skill (minimum level 1)
-                    if (battlingSkillId) {
-                        setSkills((prev) => ({ ...prev, [battlingSkillId]: loseLevel(prev[battlingSkillId]) }));
-                    }
-
-                    // End battle after short delay
-                    setTimeout(() => {
-                        setBattlingSkillId(null);
-                        setShowDeathOverlay(false);
-                    }, 2000);
-
-                    return 10; // Heal to full health
-                }
+            const newHealth = playerHealth - 1;
+            if (newHealth > 0) {
                 // Player takes damage but doesn't die - play fail sound
                 playFail();
-                return newH;
-            });
+                setPlayerHealth(newHealth);
+                return;
+            }
+
+            // Death sequence - play UI death sound
+            playDeath();
+            setShowDeathOverlay(true);
+            setPlayerHealth(10); // Heal to full health
+            updateStats((prevStats) => ({ ...prevStats, totalDeaths: (prevStats.totalDeaths || 0) + 1 }));
+
+            // Reduce player level by 1 for the active skill (minimum level 1)
+            if (battlingSkillId) {
+                setSkills((prev) => ({ ...prev, [battlingSkillId]: loseLevel(prev[battlingSkillId]) }));
+            }
+
+            // End battle after short delay
+            setTimeout(() => {
+                setBattlingSkillId(null);
+                setShowDeathOverlay(false);
+            }, 2000);
             return;
         }
 
@@ -402,53 +400,42 @@ const App = () => {
             playSuccessfulHit();
         }
 
-        setSkills((prev) => {
-            const current = prev[skillId];
-            const { skill: next, events } = resolveHit({
-                skill: current,
-                skillId,
-                damage,
-                actualDamage,
-                isInstantDefeat,
-                skillDifficulty,
-                playerLevel,
-            });
-
-            if (events.defeated) {
-                setStats((prevStats) => {
-                    const newStats = recordDefeat(prevStats, events.defeated);
-                    // Check achievements after stats update
-                    setTimeout(() => {
-                        checkAchievements(prevStats, newStats, prev, {
-                            ...prev,
-                            [skillId]: { ...current, level: next.level },
-                        });
-                    }, 100);
-                    return newStats;
-                });
-            }
-
-            if (events.levelRestored) {
-                setShowLevelRestored(true);
-                setTimeout(() => setShowLevelRestored(false), 2000);
-                playNotification();
-            }
-
-            // Badge notification for each boss defeated
-            events.badges.forEach(({ level }) => {
-                setLootBox({
-                    level,
-                    skillName: skillConfig.fantasyName,
-                    item: 'New Rank!',
-                    img: BASE_ASSETS.badges.Wood,
-                });
-                playNotification();
-            });
-
-            if (events.leveledUp) playLevelUp();
-
-            return { ...prev, [skillId]: next };
+        const { skill: next, events } = resolveHit({
+            skill: currentSkillState,
+            skillId,
+            damage,
+            actualDamage,
+            isInstantDefeat,
+            skillDifficulty,
+            playerLevel,
         });
+        setSkills((prev) => ({ ...prev, [skillId]: next }));
+
+        if (events.defeated) {
+            updateStats((prevStats) => recordDefeat(prevStats, events.defeated), {
+                ...skills,
+                [skillId]: { ...currentSkillState, level: next.level },
+            });
+        }
+
+        if (events.levelRestored) {
+            setShowLevelRestored(true);
+            setTimeout(() => setShowLevelRestored(false), 2000);
+            playNotification();
+        }
+
+        // Badge notification for each boss defeated
+        events.badges.forEach(({ level }) => {
+            setLootBox({
+                level,
+                skillName: skillConfig.fantasyName,
+                item: 'New Rank!',
+                img: BASE_ASSETS.badges.Wood,
+            });
+            playNotification();
+        });
+
+        if (events.leveledUp) playLevelUp();
 
         // Generate next challenge for continuous gameplay
         if (skillConfig.hasChallenge && skillConfig.id !== 'memory') {
@@ -493,22 +480,10 @@ const App = () => {
         (newTheme) => {
             if (newTheme !== activeTheme) {
                 setActiveTheme(newTheme);
-                setStats((prevStats) => {
-                    const newStats = {
-                        ...prevStats,
-                        themeChanges: (prevStats.themeChanges || 0) + 1,
-                    };
-
-                    // Check achievements
-                    setTimeout(() => {
-                        checkAchievements(prevStats, newStats, skills, skills);
-                    }, 100);
-
-                    return newStats;
-                });
+                updateStats((prevStats) => ({ ...prevStats, themeChanges: (prevStats.themeChanges || 0) + 1 }));
             }
         },
-        [activeTheme, skills, checkAchievements],
+        [activeTheme, updateStats],
     );
 
     // Wrapper for setSelectedBorder to track border changes
@@ -516,22 +491,10 @@ const App = () => {
         (newBorder) => {
             if (newBorder !== selectedBorder) {
                 setSelectedBorder(newBorder);
-                setStats((prevStats) => {
-                    const newStats = {
-                        ...prevStats,
-                        borderChanges: (prevStats.borderChanges || 0) + 1,
-                    };
-
-                    // Check achievements
-                    setTimeout(() => {
-                        checkAchievements(prevStats, newStats, skills, skills);
-                    }, 100);
-
-                    return newStats;
-                });
+                updateStats((prevStats) => ({ ...prevStats, borderChanges: (prevStats.borderChanges || 0) + 1 }));
             }
         },
-        [selectedBorder, skills, checkAchievements],
+        [selectedBorder, updateStats],
     );
 
     // Award a free level from phantom click
@@ -1275,21 +1238,9 @@ const App = () => {
             <PhantomEvent
                 battlingSkillId={battlingSkillId}
                 onAwardLevel={handlePhantomLevelAward}
-                onPhantomCaught={() => {
-                    setStats((prevStats) => {
-                        const newStats = {
-                            ...prevStats,
-                            phantomsCaught: (prevStats.phantomsCaught || 0) + 1,
-                        };
-
-                        // Check achievements
-                        setTimeout(() => {
-                            checkAchievements(prevStats, newStats, skills, skills);
-                        }, 100);
-
-                        return newStats;
-                    });
-                }}
+                onPhantomCaught={() =>
+                    updateStats((prevStats) => ({ ...prevStats, phantomsCaught: (prevStats.phantomsCaught || 0) + 1 }))
+                }
             />
         </div>
     );
