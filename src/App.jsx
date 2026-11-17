@@ -309,56 +309,55 @@ const App = () => {
         [stats, skills, checkAchievements],
     );
 
-    const handleSuccessHit = (skillId, isWrong) => {
-        // Handle wrong answer
-        if (isWrong === 'WRONG') {
-            // Check if player is fighting a boss
-            if (battlingSkillId) {
-                const currentSkillState = skills[battlingSkillId];
-                const encounterType = getEncounterType(currentSkillState.level);
+    // Wrong answer: heals a boss, otherwise costs a heart, and a level on death
+    const handleWrongAnswer = () => {
+        // Check if player is fighting a boss
+        if (battlingSkillId) {
+            const currentSkillState = skills[battlingSkillId];
+            const encounterType = getEncounterType(currentSkillState.level);
 
-                // Boss fights: heal the boss instead of damaging the player
-                if (encounterType === 'boss') {
-                    setSkills((prev) => ({ ...prev, [battlingSkillId]: healMob(prev[battlingSkillId]) }));
+            // Boss fights: heal the boss instead of damaging the player
+            if (encounterType === 'boss') {
+                setSkills((prev) => ({ ...prev, [battlingSkillId]: healMob(prev[battlingSkillId]) }));
 
-                    // Trigger boss healing animation
-                    setBossHealing(battlingSkillId);
-                    setTimeout(() => setBossHealing(null), BOSS_HEALING_ANIMATION_DURATION);
+                // Trigger boss healing animation
+                setBossHealing(battlingSkillId);
+                setTimeout(() => setBossHealing(null), BOSS_HEALING_ANIMATION_DURATION);
 
-                    // Play fail sound to indicate mistake
-                    playFail();
-                    return;
-                }
-            }
-
-            // Non-boss encounters: damage player
-            const newHealth = playerHealth - 1;
-            if (newHealth > 0) {
-                // Player takes damage but doesn't die - play fail sound
+                // Play fail sound to indicate mistake
                 playFail();
-                setPlayerHealth(newHealth);
                 return;
             }
+        }
 
-            // Death sequence - play UI death sound
-            playDeath();
-            setShowDeathOverlay(true);
-            setPlayerHealth(10); // Heal to full health
-            updateStats((prevStats) => ({ ...prevStats, totalDeaths: (prevStats.totalDeaths || 0) + 1 }));
-
-            // Reduce player level by 1 for the active skill (minimum level 1)
-            if (battlingSkillId) {
-                setSkills((prev) => ({ ...prev, [battlingSkillId]: loseLevel(prev[battlingSkillId]) }));
-            }
-
-            // End battle after short delay
-            setTimeout(() => {
-                setBattlingSkillId(null);
-                setShowDeathOverlay(false);
-            }, 2000);
+        // Non-boss encounters: damage player
+        const newHealth = playerHealth - 1;
+        if (newHealth > 0) {
+            // Player takes damage but doesn't die - play fail sound
+            playFail();
+            setPlayerHealth(newHealth);
             return;
         }
 
+        // Death sequence - play UI death sound
+        playDeath();
+        setShowDeathOverlay(true);
+        setPlayerHealth(10); // Heal to full health
+        updateStats((prevStats) => ({ ...prevStats, totalDeaths: (prevStats.totalDeaths || 0) + 1 }));
+
+        // Reduce player level by 1 for the active skill (minimum level 1)
+        if (battlingSkillId) {
+            setSkills((prev) => ({ ...prev, [battlingSkillId]: loseLevel(prev[battlingSkillId]) }));
+        }
+
+        // End battle after short delay
+        setTimeout(() => {
+            setBattlingSkillId(null);
+            setShowDeathOverlay(false);
+        }, 2000);
+    };
+
+    const handleRightAnswer = (skillId) => {
         if (!skillId) return;
         const skillConfig = SKILL_DATA.find((s) => s.id === skillId);
         const currentSkillState = skills[skillId];
@@ -451,6 +450,11 @@ const App = () => {
             setBattlingSkillId(null);
             setBattleDifficulty(null);
         }
+    };
+
+    const handleSuccessHit = (skillId, isWrong) => {
+        if (isWrong === 'WRONG') handleWrongAnswer();
+        else handleRightAnswer(skillId);
     };
 
     // The speech recognition callback outlives the render that created it, so it calls the handler through this ref
