@@ -50,3 +50,12 @@ Dette signalée à Théo (zone Cœur, non traitée ici) : `App.jsx`, `SkillCard.
 6. P-05 et P-07 : après les précédents.
 
 Chaque PR cite son ID et remesure les métriques concernées.
+
+## Justification de l'ordre
+
+On commence par les quick wins (P-01, P-06) pour valider la méthode sur des changements petits et mesurables : mesurer, changer, remesurer. Ensuite on traite les risques élevés (P-02, P-04), qui demandent plus de tests. P-03 passe avant le bug report, car il en est un prérequis.
+
+## Carte interne de App.jsx (à compléter)
+
+- État : à lister (useState regroupés par responsabilité).
+- Effets et gestionnaires : à lister, avec ce qu'ils lisent et écrivent (localStorage, audio).

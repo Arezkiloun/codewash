@@ -16,6 +16,7 @@ npx --yes jscpd "$SRC" --reporters console,json --output "$OUT/duplication" --si
 npx --yes jscpd "$SRC" --ignore "**/*.test.*" --reporters console,json --output "$OUT/duplication-prod" --silent
 
 # Graphe de dépendances (cycles et imports)
+npx --yes eslint "$SRC" -f json --rule 'complexity: [warn, 10]' > "$OUT/complexity.json" || true
 npx --yes madge --extensions js,jsx --json "$SRC" > "$OUT/deps.json" || true
 
 echo "Rapport écrit dans $OUT"
