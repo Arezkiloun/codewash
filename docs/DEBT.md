@@ -22,14 +22,14 @@ Mesures actuelles (branche `main`) : duplication 1,24 % (86 lignes, hors tests),
 
 | ID | Zone | Emplacement | Problème | Impact | Probabilité | Effort | Priorité | Statut |
 |---|---|---|---|---|---|---|---|---|
-| P-01 | Plateforme | `components/drawers/MenuDrawer_old.jsx` | Fichier mort, importé nulle part, duplique `MenuDrawer` (3 clones) | Faible | Haute | S | P1 | Ouvert |
+| P-01 | Plateforme | `src/components/drawers/MenuDrawer_old.jsx` | Fichier mort, importé nulle part, duplique `MenuDrawer` (3 clones) | Faible | Haute | S | P1 | Ouvert |
 | P-02 | Plateforme | `src/utils/soundManager.js` | État global mutable (volume, singleton BGM), non testable | Moyen | Haute | M | P1 | Ouvert |
 | P-03 | Plateforme | `electron/main.cjs` | Pas de preload ni `contextBridge`, pas de CSP | Élevé | Moyenne | M | P1 | Ouvert |
 | P-04 | Plateforme | `public/assets/` | 255 Mo d'assets non compressés (121 `.wav`), servis tels quels | Élevé | Haute | M | P1 | Ouvert |
-| P-05 | Plateforme | `components/ui/GlobalStyles.jsx` | 1 302 lignes de CSS dans une chaîne JS | Moyen | Moyenne | M | P2 | Ouvert |
+| P-05 | Plateforme | `src/components/ui/GlobalStyles.jsx` | 1 302 lignes de CSS dans une chaîne JS | Moyen | Moyenne | M | P2 | Ouvert |
 | P-06 | Plateforme | `.github/workflows/build-exe.yml` | Build à chaque push sur `main`, `contents: write` inutile | Faible | Haute | S | P2 | Ouvert |
 | P-07 | Plateforme | dépendances (`package.json`) | 35 vulnérabilités signalées par npm | Moyen | Moyenne | S | P2 | Ouvert |
-| P-08 | Plateforme | `components/ui/MobWithAura.jsx` | Complexité 11 (seuil 10) | Faible | Faible | S | P3 | Ouvert |
+| P-08 | Plateforme | `src/components/ui/MobWithAura.jsx` | Complexité 11 (seuil 10) | Faible | Faible | S | P3 | Ouvert |
 
 Dette signalée à Théo (zone Cœur, non traitée ici) : `App.jsx`, `SkillCard.jsx`, `CosmeticsDrawer.jsx`, `MenuDrawer.jsx`, `ProfileCard.jsx`, `gameUtils.js`.
 
