@@ -13,6 +13,7 @@ export default defineConfig({
         environment: 'jsdom',
         setupFiles: ['./tests/setup.js'],
         include: ['tests/**/*.test.{js,jsx}'],
+        reporters: ['default', './tests/reporter.js'], // Adds the success rate and coverage summary
         coverage: {
             provider: 'v8',
             include: ['src/**/*.{js,jsx}'],
