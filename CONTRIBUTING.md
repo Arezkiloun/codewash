@@ -2,10 +2,11 @@
 
 ## Workflow
 
-1. Branch from `main`: `core/<topic>` or `platform/<topic>` (see the ownership table in `docs/PLAN.md`).
-2. Keep one intent per pull request and keep it small.
-3. Run `npm run check` before pushing. It runs exactly what the CI runs.
-4. Open a pull request with the template. The CI must be green before merging. Merge with a merge commit so each small commit stays in the history.
+1. Every change starts from an issue of the GitHub project: one issue per entry of `docs/DEBT.md` (`C-xx`, `P-xx`) or per feature.
+2. Branch from `main`, named after the type and the issue: `fix/C-25-voice-restart`, `refactor/C-09-one-game-per-component`, `feat/trivia`.
+3. Keep one intent per pull request and keep it small. Fill the template and add `Closes #<issue>`.
+4. Run `npm run check` before pushing. It runs exactly what the CI runs.
+5. The other zone reviews the pull request (ownership table in `docs/PLAN.md`). No merge without their approval and a green CI. Merge with a merge commit so each small commit stays in the history.
 
 ## Rules
 
@@ -18,4 +19,8 @@
 
 ## Commit messages
 
-Short English sentence in the imperative, capitalized, no trailing period: `Extract profile storage from App`.
+[Conventional Commits](https://www.conventionalcommits.org/): `type(scope): short sentence`, in English, imperative, lowercase, no trailing period.
+
+- Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `ci`, `chore`.
+- Scope: the area touched, such as `combat`, `save`, `voice`, `sound`, `electron`, `debt`.
+- Examples: `fix(voice): call the latest hit handler from the voice callback`, `refactor(combat): extract combat rules into a domain module`.
