@@ -1,16 +1,10 @@
 // Reading a profile save: defaults for a new profile, upgrade of older save formats, summaries for the profile cards.
 // Pure functions of the raw saved string, apart from the random mobs and auras picked for missing fields.
 
-import { SKILL_DATA } from '../constants/gameData';
-import {
-    calculateMobHealth,
-    getRandomBoss,
-    getRandomFriendlyMob,
-    getRandomMiniboss,
-    getRandomMob,
-} from '../utils/gameUtils';
-import { getRandomAura } from '../utils/mobDisplayUtils';
-import { getDefaultStats } from '../utils/achievementUtils';
+import { SKILL_DATA } from '../data/gameData';
+import { calculateMobHealth, getRandomBoss, getRandomFriendlyMob, getRandomMiniboss, getRandomMob } from './gameUtils';
+import { getRandomAura } from './mobDisplayUtils';
+import { getDefaultStats } from './achievementUtils';
 
 export const DEFAULT_THEME = 'minecraft';
 

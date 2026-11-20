@@ -21,8 +21,8 @@ Découpage du projet en deux parties autonomes. Chacun avance de son côté, les
 
 ## Pourquoi ce découpage
 
-- Presque toute la logique vit dans deux fichiers : `src/App.jsx` (1 492 lignes) et `src/components/skills/SkillCard.jsx` (778 lignes). Celui qui les refactore doit aussi porter les features qui en dépendent : le trivia et New game+ demandent un registre de mini-jeux branché sur ces deux fichiers. Les deux à la fois dans les mêmes fichiers = conflits garantis, donc un seul propriétaire.
-- Bug Reporting et Performance vivent autour : `electron/`, `src/main.jsx`, `index.html`, `soundManager.js`, `public/assets/`, `GlobalStyles.jsx`, `BugReportModal.jsx`. Peu de recouvrement avec le Cœur.
+- Presque toute la logique vit dans deux fichiers : `src/app/App.jsx` (1 492 lignes) et `src/games/SkillCard.jsx` (778 lignes). Celui qui les refactore doit aussi porter les features qui en dépendent : le trivia et New game+ demandent un registre de mini-jeux branché sur ces deux fichiers. Les deux à la fois dans les mêmes fichiers = conflits garantis, donc un seul propriétaire.
+- Bug Reporting et Performance vivent autour : `electron/`, `src/app/main.jsx`, `index.html`, `soundManager.js`, `public/assets/`, `GlobalStyles.jsx`, `BugReportModal.jsx`. Peu de recouvrement avec le Cœur.
 - Translation écartée : elle touche toutes les chaînes de tous les composants, en conflit permanent avec le refactor du Cœur. Themes écartée : recouvre les assets des mini-jeux et le registre. On le justifiera en soutenance, et on les note dans le registre comme dette restante.
 
 ## Ce qui est déjà fait (J0)
@@ -42,11 +42,11 @@ Pour démarrer : `git clone`, `./scripts/setup.sh` (ou `.\scripts\setup.ps1`), `
 
 Règle : on ne modifie pas un fichier de l'autre zone sans PR relue par l'autre. Pour un besoin dans la zone de l'autre, on ouvre une issue ou on demande.
 
-| Zone             | Fichiers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cœur (Théo)      | `src/App.jsx`, `src/components/skills/**`, `src/components/profile/**`, `src/components/PhantomEvent.jsx`, `src/components/drawers/MenuDrawer.jsx`, `src/components/drawers/CosmeticsDrawer.jsx`, `src/components/modals/ResetModal.jsx`, `src/components/ui/AchievementToast.jsx`, `src/components/ui/ParentalVerificationModal.jsx`, `src/constants/**` sauf `assets.js`, `src/utils/gameUtils.js`, `src/utils/achievementUtils.js`, `src/utils/mobDisplayUtils.js`, nouveaux `src/domain/**`, `src/games/**`, `src/infra/storage.js`, `src/infra/clock.js`, `src/test/**`, `.github/workflows/ci.yml`, `vite.config.js`, `README.md`, `CONTRIBUTING.md` |
-| Plateforme (toi) | `electron/**`, `index.html`, `src/main.jsx`, `src/index.css`, `src/components/ui/**` sauf les deux fichiers ci-dessus, `src/components/drawers/SettingsDrawer.jsx`, `src/components/drawers/MenuDrawer_old.jsx`, `src/components/modals/BugReportModal.jsx`, `src/utils/soundManager.js`, `src/constants/assets.js`, `public/assets/**`, nouveaux `src/features/bug-report/**`, `src/features/loading/**`, `src/infra/logger.js`, `.github/workflows/build-exe.yml`, `.github/workflows/static-analysis.yml`, `scripts/metrics*`, `docs/DEBT.md` (structure), `docs/RUNBOOK.md`, `docs/PERFORMANCE.md`, `docs/BUG_REPORTING.md`, `docs/BUILD.md`           |
-| Partagés         | `package.json`, `package-lock.json`, `docs/DEBT.md` (chacun ses entrées), `docs/adr/`, `CHANGELOG.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Zone             | Fichiers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cœur (Théo)      | `src/app/App.jsx`, `src/games/**`, `src/ui/profile/**`, `src/games/PhantomEvent.jsx`, `src/ui/drawers/MenuDrawer.jsx`, `src/ui/drawers/CosmeticsDrawer.jsx`, `src/ui/modals/ResetModal.jsx`, `src/ui/common/AchievementToast.jsx`, `src/ui/common/ParentalVerificationModal.jsx`, `src/data/**` sauf `assets.js`, `src/domain/gameUtils.js`, `src/domain/achievementUtils.js`, `src/domain/mobDisplayUtils.js`, nouveaux `src/domain/**`, `src/games/**`, `src/infra/storage.js`, `src/infra/clock.js`, `tests/**`, `.github/workflows/ci.yml`, `vite.config.js`, `README.md`, `CONTRIBUTING.md`                       |
+| Plateforme (toi) | `electron/**`, `index.html`, `src/app/main.jsx`, `src/ui/index.css`, `src/ui/common/**` sauf les deux fichiers ci-dessus, `src/ui/drawers/SettingsDrawer.jsx`, `src/ui/drawers/MenuDrawer_old.jsx`, `src/ui/modals/BugReportModal.jsx`, `src/infra/soundManager.js`, `src/data/assets.js`, `public/assets/**`, nouveaux `src/features/bug-report/**`, `src/features/loading/**`, `src/infra/logger.js`, `.github/workflows/build-exe.yml`, `.github/workflows/static-analysis.yml`, `scripts/metrics*`, `docs/DEBT.md` (structure), `docs/RUNBOOK.md`, `docs/PERFORMANCE.md`, `docs/BUG_REPORTING.md`, `docs/BUILD.md` |
+| Partagés         | `package.json`, `package-lock.json`, `docs/DEBT.md` (chacun ses entrées), `docs/adr/`, `CHANGELOG.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Contrats entre les deux zones
 
@@ -60,7 +60,7 @@ Ce sont les seuls points où on dépend l'un de l'autre. On les livre tôt, on n
    - En attendant, lis directement ces clés `localStorage` dans une fonction à toi, tu la remplaceras par `exportSave()` en une ligne : `currentProfile_v1`, `heroProfileNames_v1`, `heroParentStatus_v1`, `heroSkills_v23` (ancien profil 1), `heroSkills_v23_p{n}`, `borderEffect_p{n}`, `borderColor_p{n}`, `phantomEvent_lastSpawn_v1`.
 3. **Sons** (toi) : l'API publique de `soundManager.js` (`playClick`, `playLevelUp`, `playFail`, `playSuccessfulHit`, `playMobHurt(mob)`, `getBGMManager()`, ...) reste stable. Si tu la changes, garde les anciens exports ou préviens. `SkillCard.jsx` crée aujourd'hui des `new Audio(...)` directement : ajoute dans `soundManager` une fonction générique (ex. `playSound(path)`), Théo branchera `SkillCard` dessus.
 4. **Horloge et aléatoire** (Théo) : `src/infra/clock.js` (`now()`) et un RNG injectable. Utilise-les si tu as besoin de dates testables.
-5. **Chemins d'assets** : si tu convertis ou renommes des fichiers référencés dans `src/constants/gameData.jsx` (fichier Cœur), fais-le en une seule PR annoncée à l'avance, et Théo la relit en priorité.
+5. **Chemins d'assets** : si tu convertis ou renommes des fichiers référencés dans `src/data/gameData.jsx` (fichier Cœur), fais-le en une seule PR annoncée à l'avance, et Théo la relit en priorité.
 
 ## Jalons
 
@@ -88,7 +88,7 @@ Tu es propriétaire du document. Le sujet exige :
 
   | ID   | Zone       | Emplacement                          | Problème                                                       | Impact | Probabilité | Effort | Priorité | Statut | Issue/PR |
   | ---- | ---------- | ------------------------------------ | -------------------------------------------------------------- | ------ | ----------- | ------ | -------- | ------ | -------- |
-  | P-01 | Plateforme | `src/utils/soundManager.js` (module) | État global mutable (`sfxVolume`, singleton BGM), non testable | Moyen  | Haute       | M      | P1       | Ouvert | #12      |
+  | P-01 | Plateforme | `src/infra/soundManager.js` (module) | État global mutable (`sfxVolume`, singleton BGM), non testable | Moyen  | Haute       | M      | P1       | Ouvert | #12      |
 
   IDs : `P-xx` pour toi, `C-xx` pour Théo. Statuts : `Ouvert`, `En cours`, `Traité`, `Accepté` (dette gardée volontairement, avec la raison).
 
@@ -104,7 +104,7 @@ Pistes côté Plateforme : `MenuDrawer_old.jsx` (231 lignes, importé nulle part
 ### 2. Analyse statique dans la CI (obligatoire avant le premier refactor mergé)
 
 - Workflow séparé `.github/workflows/static-analysis.yml` (pas dans `ci.yml`, pour ne pas se marcher dessus). Il tourne sur chaque PR et doit bloquer le merge sur les nouvelles violations.
-- Pistes : `eslint-plugin-sonarjs` (CodeQL et SonarCloud gratuit demandent un dépôt public, le nôtre est privé), `jscpd` avec seuil, règles `dependency-cruiser` (pas de cycles, `src/domain` n'importe pas `src/components`), `npm audit --audit-level=high`. Le code legacy aura beaucoup d'alertes : mode rapport sur l'existant, blocage sur le nouveau code, et note le compromis dans `DEBT.md`.
+- Pistes : `eslint-plugin-sonarjs` (CodeQL et SonarCloud gratuit demandent un dépôt public, le nôtre est privé), `jscpd` avec seuil, règles `dependency-cruiser` (pas de cycles, `src/domain` n'importe pas `src/ui` ni `src/games`), `npm audit --audit-level=high`. Le code legacy aura beaucoup d'alertes : mode rapport sur l'existant, blocage sur le nouveau code, et note le compromis dans `DEBT.md`.
 - Corrige `build-exe.yml` : déclenchement sur tag `v*` et `workflow_dispatch` au lieu de chaque push.
 
 ### 3. Refactors de ta zone
@@ -114,7 +114,7 @@ Chaque refactor référence une entrée `P-xx`, et les tests de caractérisation
 - `soundManager.js` : sortir l'état global, injecter la fabrique `Audio` pour tester sans son, plus d'erreurs avalées.
 - `electron/main.cjs` : preload + `contextBridge` (nécessaire pour les captures d'écran et fichiers du bug report), fenêtre affichée sur `ready-to-show`, CSP.
 - `GlobalStyles.jsx` : CSS sorti dans des fichiers `.css`, animations mortes supprimées.
-- Code mort : `MenuDrawer_old.jsx`, `src/assets/react.svg`, assets inutilisés.
+- Code mort : `MenuDrawer_old.jsx`, `src/ui/assets/react.svg`, assets inutilisés.
 
 ### 4. Feature Bug Reporting
 

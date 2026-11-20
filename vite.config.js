@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -5,14 +6,17 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
     plugins: [react()],
     base: './', // Use relative paths for Electron compatibility
+    resolve: {
+        alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }, // Tests import src as @/...
+    },
     test: {
         environment: 'jsdom',
-        setupFiles: ['./src/test/setup.js'],
-        include: ['src/**/*.test.{js,jsx}'],
+        setupFiles: ['./tests/setup.js'],
+        include: ['tests/**/*.test.{js,jsx}'],
         coverage: {
             provider: 'v8',
             include: ['src/**/*.{js,jsx}'],
-            exclude: ['src/**/*.test.{js,jsx}', 'src/test/**', 'src/main.jsx'],
+            exclude: ['src/app/main.jsx'],
             reporter: ['text-summary', 'html', 'lcov', 'cobertura', 'json-summary'],
             reportsDirectory: 'coverage',
             // Ratchet: raise these after each batch of tests, never lower them without a DEBT entry

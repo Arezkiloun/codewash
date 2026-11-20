@@ -44,11 +44,14 @@ Every pull request runs `.github/workflows/ci.yml`. A red check blocks the merge
 ```
 electron/        Electron main process (desktop window)
 public/assets/   Images, sounds and theme assets, served as is
-src/App.jsx      Root component, still holds most of the game state and logic
-src/components/  UI: skill cards (mini-games), drawers, modals, profile
-src/constants/   Game data: skills, mobs, themes, achievements, word lists
-src/utils/       Game rules (damage, XP, challenges), achievements, sound
-src/test/        Test setup
+src/app/         Entry point and root component (App.jsx still holds most of the game state)
+src/games/       Mini-games (SkillCard) and the phantom event
+src/domain/      Pure game rules: combat, saves, XP, challenges, achievements
+src/infra/       Access to the outside world: storage, clock, sound
+src/ui/          Menus, drawers, modals, profile card, shared widgets, styles
+src/data/        Game data: skills, mobs, themes, achievements, word lists
+tests/unit/      Unit tests of the domain and infra modules
+tests/characterization/  Tests that play the game through the UI and freeze its behavior
 docs/            Project documentation (see below)
 scripts/         Setup scripts
 ```
