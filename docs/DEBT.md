@@ -1,69 +1,149 @@
-# Registre de dette — zone Plateforme
+# Technical debt register
 
-## Mesures de départ (tag `baseline`)
+What is wrong with CodeWash, in which order we fix it, and the proof that each fix worked.
 
-| Mesure | Valeur | Outil / commande |
-|---|---|---|
-| Taille | 23 fichiers, 5 686 lignes | `scripts/metrics.sh ../codewash-baseline/src baseline` |
-| Duplication | 6 clones, 144 lignes (2,53 %) | jscpd 5.4.3 |
-| Complexité | 14 fonctions au-dessus de 10, pire cas : 107 (`SkillCard.jsx`) | ESLint `complexity`, seuil 10 |
-| Couverture | 0 % au départ | — |
-| Dépendances | 35 vulnérabilités (26 high, 1 critical) | `npm audit` après `npm ci` |
+- `C-xx`: core zone (game logic, state, saves, mini-games). `P-xx`: platform zone (Electron, performance, sound, styles, build).
+- Every entry has a GitHub issue in the project board. One issue = one branch = one pull request that cites the ID.
+- When an entry is fixed, it moves to [Fixed](#5-fixed-with-before-and-after) with its before and after measures.
 
-Mesures actuelles (branche `main`) : duplication 1,24 % (86 lignes, hors tests), complexité inchangée (14 fonctions). Les refactors de Théo ne sont pas encore fusionnés.
+## 1. Map: how the parts depend on each other
 
-## Carte du code
+An arrow means "uses". Debt on a module spreads to every module above it.
 
-- `electron/main.cjs` : fenêtre Electron, sans preload ni `contextBridge`.
-- `src/main.jsx` → `src/App.jsx` (1 492 lignes) : état et logique du jeu, relié aux composants.
-- E/S : `localStorage` (App, PhantomEvent), audio (`soundManager.js`, `new Audio` dans `SkillCard`), reconnaissance vocale (jeu de lecture), réseau (aucun pour l'instant).
+```mermaid
+flowchart TD
+    EXE["electron/main.cjs<br/>desktop window<br/>P-03"] --> MAIN["src/app/main.jsx"]
+    CI[".github/workflows<br/>CI and Windows build<br/>C-22, P-06"] -. builds .-> EXE
+    MAIN --> APP["src/app/App.jsx<br/>all game state<br/>C-01, C-04, C-05, C-06, C-17 to C-20, C-25"]
+    APP --> GAMES["src/games/SkillCard.jsx<br/>the 6 mini-games<br/>C-09, C-10, C-12"]
+    APP --> PHANTOM["src/games/PhantomEvent.jsx"]
+    APP --> UI["src/ui/<br/>menus, drawers, modals, styles<br/>C-26, P-01, P-05, P-09, P-11"]
+    APP --> DOMAIN["src/domain/<br/>pure rules: combat, saves, XP, achievements<br/>C-03, C-08, C-13, C-14, C-16"]
+    GAMES --> DOMAIN
+    APP --> STORAGE["src/infra/storage.js<br/>localStorage"]
+    PHANTOM --> STORAGE
+    APP --> CLOCK["src/infra/clock.js<br/>time"]
+    APP --> SOUND["src/infra/soundManager.js<br/>music and effects<br/>P-02"]
+    GAMES -. "new Audio (C-10)" .-> ASSETS
+    SOUND --> ASSETS["public/assets/<br/>images and sounds<br/>P-04"]
+    APP --> VOICE["browser speech recognition<br/>reading game, C-25"]
+```
 
-## Entrées
+What breaks for the player when a part fails:
 
-| ID | Zone | Emplacement | Problème | Impact | Probabilité | Effort | Priorité | Statut |
-|---|---|---|---|---|---|---|---|---|
-| P-01 | Plateforme | `src/components/drawers/MenuDrawer_old.jsx` | Fichier mort, importé nulle part, duplique `MenuDrawer` (3 clones) | Faible | Haute | S | P1 | Ouvert |
-| P-02 | Plateforme | `src/utils/soundManager.js` | État global mutable (volume, singleton BGM), non testable | Moyen | Haute | M | P1 | Ouvert |
-| P-03 | Plateforme | `electron/main.cjs` | Pas de preload ni `contextBridge`, pas de CSP | Élevé | Moyenne | M | P1 | Ouvert |
-| P-04 | Plateforme | `public/assets/` | 255 Mo d'assets non compressés (121 `.wav`), servis tels quels | Élevé | Haute | M | P1 | Ouvert |
-| P-05 | Plateforme | `src/components/ui/GlobalStyles.jsx` | 1 302 lignes de CSS dans une chaîne JS | Moyen | Moyenne | M | P2 | Ouvert |
-| P-06 | Plateforme | `.github/workflows/build-exe.yml` | Build à chaque push sur `main`, `contents: write` inutile | Faible | Haute | S | P2 | Ouvert |
-| P-07 | Plateforme | dépendances (`package.json`) | 35 vulnérabilités signalées par npm | Moyen | Moyenne | S | P2 | Ouvert |
-| P-08 | Plateforme | `src/components/ui/MobWithAura.jsx` | Complexité 11 (seuil 10) | Faible | Faible | S | P3 | Ouvert |
+| Part                               | If it fails                                         | Entries                |
+| ---------------------------------- | --------------------------------------------------- | ---------------------- |
+| `src/app/App.jsx`                  | Every screen and every game                         | C-01, C-05, C-25       |
+| `src/domain/`, `src/infra/storage` | A child loses progress or sees wrong maths          | C-03, C-13, C-16, C-20 |
+| `src/games/SkillCard.jsx`          | All six mini-games; adding a game means editing it  | C-09, C-12             |
+| Sound and `public/assets/`         | Slow start, 241 MB to ship, no sound                | P-02, P-04             |
+| Electron and CI                    | No exe delivered, or an exe that is not locked down | P-03, P-06, C-22       |
+| Errors                             | A crash at school leaves no trace                   | C-04, P-10, P-11       |
 
-Dette signalée à Théo (zone Cœur, non traitée ici) : `App.jsx`, `SkillCard.jsx`, `CosmeticsDrawer.jsx`, `MenuDrawer.jsx`, `ProfileCard.jsx`, `gameUtils.js`.
+Where the state lives: 31 `useState` in `App.jsx`, module variables in `soundManager.js`, saves in `localStorage`.
+Where the I/O happens: `localStorage` (only through `src/infra/storage.js`), time (`src/infra/clock.js`), audio (`soundManager.js`, plus `new Audio` in `SkillCard.jsx`), microphone (speech recognition in `App.jsx`), network (one Google font in `src/ui/index.css`).
 
-## Matrice de risque
+## 2. Priority order
 
-- **Traiter en premier** (impact élevé, probabilité haute) : P-02, P-04.
-- **Quick win** (faible effort, gain mesurable) : P-01, P-06.
-- **Ensuite** : P-03 (nécessaire pour le bug report), P-05, P-07.
-- **Garder** : P-08 (faible impact, à traiter si le temps le permet).
+Risk = impact × likelihood, each rated Low (1), Medium (2) or High (3).
+Priority comes from the risk: P1 = risk 9, or 6 with a high impact. P2 = risk 4 to 6. P3 = risk 3 or less.
+Same risk: the cheapest first. Effort: S = hours, M = a day, L = several days.
 
-## Plan d'attaque
+| #   | ID   | Priority | Where                                                  | Problem                                                                                       | Risk      | Effort | Status      |
+| --- | ---- | -------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------- | --------- | ------ | ----------- |
+| 1   | C-22 | P1       | Repository settings                                    | Merge gates are not enforced: no branch protection (no admin rights)                          | H × H = 9 | S      | In progress |
+| 2   | P-04 | P1       | `public/assets/`                                       | 241 MB of uncompressed assets, 200 MB of them in 121 WAV files, all shipped in the exe        | H × H = 9 | M      | Open        |
+| 3   | C-01 | P1       | `src/app/App.jsx`                                      | God component: state, rules, voice, carousel and menus in one 1,253-line file                 | H × H = 9 | L      | In progress |
+| 4   | C-05 | P1       | `src/app/App.jsx` (`handleWrongAnswer`)                | The wrong answer and death rules are still in `App`, testable only through the UI             | H × H = 9 | L      | In progress |
+| 5   | C-09 | P1       | `src/games/SkillCard.jsx`                              | Six mini-games in one component (one function of complexity 107). A new game means editing it | H × H = 9 | L      | Open        |
+| 6   | C-03 | P1       | `src/domain/profileSave.js`                            | Saves have no format version: the next format change cannot be migrated safely                | H × M = 6 | M      | In progress |
+| 7   | P-03 | P1       | `electron/main.cjs`                                    | No preload, no `contextBridge`, no CSP                                                        | H × M = 6 | M      | Open        |
+| 8   | C-04 | P2       | `src/app/App.jsx` (`catch` blocks)                     | Errors are only `console.warn`                                                                | M × H = 6 | S      | In progress |
+| 9   | P-09 | P2       | `src/ui/index.css:1`                                   | The game font is downloaded from Google at start: missing offline, third-party call           | M × H = 6 | S      | Open        |
+| 10  | C-06 | P2       | 34 calls in `src/`                                     | `Math.random` called directly: tests must replace the global                                  | M × H = 6 | M      | Open        |
+| 11  | C-08 | P2       | `src/app/App.jsx`, `src/domain/profileSave.js`         | One field per game (`readingMob`, `mathMob`...) instead of one per card                       | M × H = 6 | M      | In progress |
+| 12  | P-02 | P2       | `src/infra/soundManager.js`                            | Global mutable state (volume, music singleton), not testable                                  | M × H = 6 | M      | Open        |
+| 13  | P-10 | P2       | `src/app/App.jsx`, `electron/main.cjs`                 | No log file: errors in the packaged exe are invisible                                         | M × H = 6 | M      | Open        |
+| 14  | P-11 | P2       | `src/ui/modals/BugReportModal.jsx`                     | The bug report button does not send anything                                                  | M × H = 6 | M      | Open        |
+| 15  | C-07 | P2       | `src/domain/achievementUtils.js`                       | `recordLoginDate` still reads `new Date()` directly                                           | M × M = 4 | S      | In progress |
+| 16  | P-07 | P2       | `package.json`                                         | 35 vulnerabilities reported by `npm audit` (26 high, 1 critical)                              | M × M = 4 | S      | Open        |
+| 17  | P-05 | P2       | `src/ui/common/GlobalStyles.jsx`                       | 1,302 lines of CSS in a JavaScript string                                                     | M × M = 4 | M      | Open        |
+| 18  | P-01 | P3       | `src/ui/drawers/MenuDrawer_old.jsx`                    | Dead file, imported nowhere, duplicates `MenuDrawer`                                          | L × H = 3 | S      | Open        |
+| 19  | P-06 | P3       | `.github/workflows/build-exe.yml`                      | Builds and releases on every push to `main` with `contents: write`; failed on all 3 merges    | L × H = 3 | S      | Open        |
+| 20  | C-12 | P3       | `src/games/SkillCard.jsx` (writing)                    | A wrong spelling never hurts the player, a wrong math answer does                             | L × H = 3 | S      | Open        |
+| 21  | C-14 | P3       | `src/domain/gameUtils.js` (`calculateXPToLevel`)       | The `difficulty` parameter is ignored                                                         | L × H = 3 | S      | Open        |
+| 22  | C-17 | P3       | `src/app/App.jsx` (icon buttons)                       | Menu, settings and fullscreen buttons have no accessible name                                 | L × H = 3 | S      | Open        |
+| 23  | C-13 | P3       | `src/domain/gameUtils.js` (`generateMathProblem`)      | A subtraction can show `0 - 1`, below zero for a child                                        | M × L = 2 | S      | Open        |
+| 24  | C-20 | P3       | `src/app/App.jsx` (`handleReset`)                      | Reset writes the storage by hand then reloads the page: untestable                            | M × L = 2 | S      | Open        |
+| 25  | C-10 | P3       | `src/games/SkillCard.jsx`                              | `new Audio` created directly instead of using the sound manager                               | L × M = 2 | S      | Open        |
+| 26  | C-16 | P3       | `src/domain/achievementUtils.js`                       | Login days are UTC days: playing at 00:30 in France counts for yesterday                      | L × M = 2 | S      | Open        |
+| 27  | C-18 | P3       | `src/app/App.jsx` (level restore)                      | After a death, the restored level adds up with the next level ups (4 back to 7)               | L × M = 2 | S      | Open        |
+| 28  | C-25 | P3       | `src/app/App.jsx` (`startVoiceListener`)               | The microphone never restarts by itself during a reading battle                               | L × M = 2 | S      | Open        |
+| 29  | C-26 | P3       | `src/ui/drawers/MenuDrawer.jsx`, `CosmeticsDrawer.jsx` | Functions of complexity 27 and 21, duplicated blocks between the two drawers                  | L × M = 2 | M      | Open        |
+| 30  | C-19 | P3       | `src/app/App.jsx` (`handleParentVerified`)             | Forces a re-render with `setTimeout`                                                          | L × L = 1 | S      | Open        |
+| 31  | P-08 | P3       | `src/ui/common/MobWithAura.jsx`                        | Complexity 11 (threshold 10)                                                                  | L × L = 1 | S      | Open        |
+| 32  | P-12 | P3       | `package.json` (`overrides`)                           | `vite` is replaced by a preview build, `rolldown-vite@7.2.5`                                  | L × L = 1 | S      | Open        |
 
-1. P-01 : supprimer le fichier mort, remesurer la duplication.
-2. P-06 : corriger le déclencheur du build Windows.
-3. P-02 : sortir l'état global de `soundManager`, avec tests.
-4. P-03 : preload Electron, pour le bug report.
-5. P-04 : compresser les assets, chargement à la demande.
-6. P-05 et P-07 : après les précédents.
+Accepted, not fixed: C-15 (level 0 gives odd results, unreachable since levels start at 1), C-21 (Minecraft names, the Themes mission was not chosen).
 
-Chaque PR cite son ID et remesure les métriques concernées.
+## 3. Risk matrix
 
-## Justification de l'ordre
+| Impact ↓ / Likelihood → | Low              | Medium                       | High                                     |
+| ----------------------- | ---------------- | ---------------------------- | ---------------------------------------- |
+| **High**                |                  | C-03, P-03                   | C-01, C-05, C-09, C-22, P-04             |
+| **Medium**              | C-13, C-20       | C-07, P-05, P-07             | C-04, C-06, C-08, P-02, P-09, P-10, P-11 |
+| **Low**                 | C-19, P-08, P-12 | C-10, C-16, C-18, C-25, C-26 | C-12, C-14, C-17, P-01, P-06             |
 
-On commence par les quick wins (P-01, P-06) pour valider la méthode sur des changements petits et mesurables : mesurer, changer, remesurer. Ensuite on traite les risques élevés (P-02, P-04), qui demandent plus de tests. P-03 passe avant le bug report, car il en est un prérequis.
+## 4. Attack plan
 
-## Carte interne de App.jsx
+1. **Safety net** (done): characterization tests of saves, battles, profiles and the phantom. CI with lint, format, tests, coverage and build.
+2. **Quick wins and gates** (S effort): C-22, P-01, P-06, P-09, C-04. Cheap, and they check the method: measure, fix, measure again.
+3. **Make the game changeable**: C-05 then C-01 (hooks), then C-09 (one component per game), with C-06 and C-08. The trivia game and New game+ need them. Platform side: P-02, then P-03 and P-10, which the bug report (P-11) needs.
+4. **Performance** (mission): P-04 and P-05, measured before and after (start time, exe size).
+5. **Leftovers**: P3 entries if time allows. What stays open is the residual debt handed over to the next team.
 
-**État** (regroupé par responsabilité) :
-- Profil : `currentProfile`, `profileNames`, `parentStatus`, `playerHealth`
-- Progression : `skills`, `activeTheme`, `stats`, `achievementToast`
-- Combat : `battlingSkillId`, `battleDifficulty`, `challengeData`, `damageNumbers`, `bossHealing`, `showDeathOverlay`, `showLevelRestored`, `lootBox`
-- Menus et modales : `isMenuOpen`, `isSettingsOpen`, `isCosmeticsOpen`, `isResetOpen`, `isBugReportOpen`, `isFullscreen`
-- Interaction : `isListening`, `spokenText`, `selectedIndex`, `isDragging`, `dragStartX`
-- Audio : `bgmVol`, `sfxVol`
-- Cosmétiques : `selectedBorder`, `borderColor`
+## 5. Fixed, with before and after
 
-**Effets** : 9 `useEffect` (lignes 319 à 1174). À détailler dans la suite de M2 : lesquels écrivent dans le stockage et lesquels gèrent le son.
+| ID   | Problem                                                                 | Fix                                                                 | Proof                                                                             | Before → after                                                    |
+| ---- | ----------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| C-02 | `localStorage` called directly from `App` and `PhantomEvent`            | `src/infra/storage.js` is the only access, keys in `STORAGE_KEYS`   | `tests/unit/infra/storage.test.js`, characterization tests unchanged              | Direct calls: 29 → 0                                              |
+| C-11 | Switching profile copied the stats and border of the previous profile   | Stats and cosmetics reloaded on switch                              | `tests/characterization/App.profile.characterization.test.jsx`                    | Stats after a switch: the previous profile's → the right ones     |
+| C-23 | With `npm run dev`, each kill and each death counted twice              | Side effects out of the state updaters (`updateStats` in `App.jsx`) | Strict mode test in `tests/characterization/App.combat.characterization.test.jsx` | Kills counted for 1 kill: 2 → 1                                   |
+| C-24 | Reading game: a wrong word never healed the boss, a death cost no level | The voice callback calls the latest handler through a ref           | `tests/characterization/App.reading.characterization.test.jsx`                    | Boss health after a wrong word: 48 → 60. Level after death: 5 → 4 |
+
+Partly fixed (still in the priority order above):
+
+| ID   | Done so far                                                         | Before → after                                                    |
+| ---- | ------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| C-01 | `App.jsx` lost its storage, save and hit rules                      | 1,681 → 1,253 lines, complexity 286 → 186, worst function 31 → 17 |
+| C-03 | Save loading moved to `src/domain/profileSave.js` and validated     | Save parser: complexity 31 in `App` → pure module, 100% covered   |
+| C-05 | Hit rules moved to `src/domain/combat.js` (`resolveHit`)            | Combat update: complexity 24 in `App` → pure module, 100% covered |
+| C-04 | No more false save warnings on a fresh profile                      | Warnings at first start: 2 → 0                                    |
+| C-07 | `App` and `PhantomEvent` read the time through `src/infra/clock.js` | Direct clock reads in `App.jsx`: 1 → 0                            |
+
+## 6. Measures
+
+| Measure                         | Baseline (tag `baseline`) | Now    | Tool                                    |
+| ------------------------------- | ------------------------- | ------ | --------------------------------------- |
+| Line coverage of `src/`         | 0%                        | 87%    | Vitest + v8 (`npm run coverage`)        |
+| Tests                           | 0                         | 202    | Vitest (`npm test`)                     |
+| Source lines (`src/`, no tests) | 8,106                     | 8,093  | `npm run metrics`                       |
+| Sum of cyclomatic complexity    | 912                       | 927    | ESLint `complexity` (`npm run metrics`) |
+| Functions over complexity 10    | 14                        | 14     | ESLint `complexity` (`npm run metrics`) |
+| Duplication                     | 2.53% (144 lines)         | 1.24%  | jscpd 5.4.3 (`scripts/metrics.sh`)      |
+| Assets                          | 241 MB                    | 241 MB | `npm run metrics`                       |
+| `npm audit` vulnerabilities     | 35                        | 35     | `npm audit`                             |
+
+The totals barely move: the logic left `App.jsx` for small tested modules. The risk went down where it was (C-01 above), not the size.
+
+Reproduce:
+
+```sh
+npm run coverage                      # coverage
+npm run metrics                       # size, complexity, assets of the current code
+scripts/metrics.sh src now            # duplication (jscpd) and dependency graph (madge)
+# Baseline, formatted like the current code so line counts compare:
+git worktree add ../codewash-baseline baseline
+npx prettier --config .prettierrc.json --write ../codewash-baseline/src
+npm run metrics -- ../codewash-baseline
+```
