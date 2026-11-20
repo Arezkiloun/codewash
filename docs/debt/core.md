@@ -33,14 +33,14 @@ Format and statuses follow `docs/PLAN.md`. Scale for impact and likelihood: Low,
 
 ## Treated items
 
-- C-02: `src/infra/storage.js` is the only module that touches `localStorage`. Every key is listed in `STORAGE_KEYS`. Behavior frozen by `src/App.characterization.test.jsx` and `tests/characterization/PhantomEvent.characterization.test.jsx`, unchanged by the refactor.
+- C-02: `src/infra/storage.js` is the only module that touches `localStorage`. Every key is listed in `STORAGE_KEYS`. Behavior frozen by `tests/characterization/App.characterization.test.jsx` and `tests/characterization/PhantomEvent.characterization.test.jsx`, unchanged by the refactor.
 - C-03, partly: save loading lives in `src/domain/profileSave.js` (pure, 100% covered). Entries that are not objects are ignored, invalid levels, XP and difficulties are reset. A format version is still missing.
 - C-05 and C-08, partly: combat rules live in `src/domain/combat.js` (`resolveHit`, `recordDefeat`, pure, 100% covered). The card mobs of each game are one mapping instead of one variable per game. `App` only performs the side effects described by the returned events. The wrong answer and death path is still in `App`.
 - C-04, partly: fresh profiles no longer log parse warnings. The remaining `catch` blocks wait for the shared logger (`src/infra/logger.js`, platform zone).
 - C-07, partly: `src/infra/clock.js` is used by `App` and `PhantomEvent`. `achievementUtils.recordLoginDate` still reads `new Date()`.
 - C-11: stats, border effect and border color are reloaded on profile switch, covered by `tests/characterization/App.profile.characterization.test.jsx`.
-- C-23: state updaters are pure. The hit handlers compute the next state from the render and play sounds, toasts and achievement checks once. `src/App.combat.characterization.test.jsx` checks in strict mode that a kill and a death count once.
-- C-24: the speech recognition callback calls the latest hit handler through a ref. A wrong word now heals a boss and a death costs a level, as in the other games (`src/App.reading.characterization.test.jsx`).
+- C-23: state updaters are pure. The hit handlers compute the next state from the render and play sounds, toasts and achievement checks once. `tests/characterization/App.combat.characterization.test.jsx` checks in strict mode that a kill and a death count once.
+- C-24: the speech recognition callback calls the latest hit handler through a ref. A wrong word now heals a boss and a death costs a level, as in the other games (`tests/characterization/App.reading.characterization.test.jsx`).
 
 ## Attack order for the core
 
