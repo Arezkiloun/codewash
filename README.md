@@ -16,19 +16,26 @@ Requirements: Node.js 20 or newer (22 recommended, see `.nvmrc`), npm 10, a Chro
 
 ## Commands
 
-| Command                  | What it does                                                  |
-| ------------------------ | ------------------------------------------------------------- |
-| `npm run dev`            | Start the game in the browser with hot reload                 |
-| `npm run electron:dev`   | Build, then open the game in the desktop window               |
-| `npm run electron:build` | Build `release/LevelUpRPG-Portable.exe` (run it on Windows)   |
-| `npm test`               | Run the test suite once                                       |
-| `npm run test:watch`     | Run the tests on every file change                            |
-| `npm run coverage`       | Tests with coverage, report in `coverage/index.html`          |
-| `npm run lint`           | ESLint, zero warning allowed                                  |
-| `npm run format`         | Format every file with Prettier                               |
-| `npm run check`          | Everything the CI checks: lint, format, coverage gates, build |
+Run `make` to list them. Without `make` (Windows), use the npm command of the same line.
 
-Run `npm run check` before opening a pull request: if it passes locally, the CI passes.
+| `make`            | npm                      | What it does                                                  |
+| ----------------- | ------------------------ | ------------------------------------------------------------- |
+| `make install`    | `scripts/setup.sh`       | Check Node and install the dependencies                       |
+| `make play`       | `npm run dev`            | Play in the browser with hot reload                           |
+| `make desktop`    | `npm run electron:dev`   | Build, then open the game in the desktop window               |
+| `make exe`        | `npm run electron:build` | Build `release/LevelUpRPG-Portable.exe` (run it on Windows)   |
+| `make test`       | `npm test`               | Run the test suite once                                       |
+| `make test-watch` | `npm run test:watch`     | Run the tests on every file change                            |
+| `make coverage`   | `npm run coverage`       | Tests with coverage, report in `coverage/index.html`          |
+| `make lint`       | `npm run lint`           | ESLint, zero warning allowed                                  |
+| `make format`     | `npm run format`         | Format every file with Prettier                               |
+| `make check`      | `npm run check`          | Everything the CI checks: lint, format, coverage gates, build |
+| `make metrics`    | `npm run metrics`        | Size, complexity and assets, written to `reports/`            |
+| `make clean`      | -                        | Remove `dist/`, `release/`, `coverage/`, `reports/`           |
+
+The `make` targets install the dependencies first on a fresh clone.
+
+Run `make check` before opening a pull request: if it passes locally, the CI passes.
 
 ## Quality gates
 

@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import PhantomEvent from '@/games/PhantomEvent';
 
+// Renders the whole game: a loaded machine needs more than the default 5 s
+vi.setConfig({ testTimeout: 15_000 });
+
 // Golden master of the phantom spawn schedule and its cooldown in localStorage.
 
 const NOW = new Date('2026-01-15T10:00:00Z').getTime();

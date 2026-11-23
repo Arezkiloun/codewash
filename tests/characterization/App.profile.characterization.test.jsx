@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from '@/app/App';
 
+// Renders the whole game: a loaded machine needs more than the default 5 s
+vi.setConfig({ testTimeout: 15_000 });
+
 // Golden master of theme changes and profile switching.
 
 // The settings button has no accessible name, only a lucide icon
