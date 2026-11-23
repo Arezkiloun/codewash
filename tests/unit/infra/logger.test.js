@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { logger } from './logger';
+import { logger } from '@/infra/logger';
 
 describe('logger', () => {
     it('records entries with their level', () => {
