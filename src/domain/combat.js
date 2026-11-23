@@ -1,6 +1,7 @@
 // Combat rules: what a right answer does to a skill (damage, XP, defeat, level ups, badges, new mobs)
-// and what a wrong one costs (boss healing, hearts, death). Pure apart from the random mobs and auras picked for the next encounter. Side effects (sounds, toasts,
-// loot box) are described in the returned events and performed by the caller.
+// and what a wrong one costs (boss healing, hearts, death). Pure apart from the random mobs and auras
+// picked for the next encounter. Side effects (sounds, toasts, loot box) are described in the returned
+// events and performed by the caller.
 
 import {
     calculateDamage,
