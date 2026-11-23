@@ -5,7 +5,7 @@
 1. Branch from `main`: `core/<topic>` or `platform/<topic>` (see the ownership table in `docs/PLAN.md`).
 2. Keep one intent per pull request and keep it small.
 3. Run `npm run check` before pushing. It runs exactly what the CI runs.
-4. Open a pull request with the template. The CI must be green before merging. Squash merge.
+4. Open a pull request with the template. The CI must be green before merging. Merge with a merge commit so each small commit stays in the history.
 
 ## Rules
 
