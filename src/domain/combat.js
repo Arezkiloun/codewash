@@ -11,9 +11,9 @@ import {
     getRandomFriendlyMob,
     getRandomMiniboss,
     getRandomMob,
-} from '../utils/gameUtils';
-import { getRandomAura } from '../utils/mobDisplayUtils';
-import { addUniqueToArray } from '../utils/achievementUtils';
+} from './gameUtils';
+import { getRandomAura } from './mobDisplayUtils';
+import { addUniqueToArray } from './achievementUtils';
 
 const BOSS_LEVEL_INTERVAL = 20;
 const MAX_DIFFICULTY = 7;
