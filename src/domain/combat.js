@@ -1,8 +1,9 @@
-// Combat rules: what a successful hit does to a skill (damage, XP, defeat, level ups, badges, new mobs).
-// Pure apart from the random mobs and auras picked for the next encounter. Side effects (sounds, toasts,
+// Combat rules: what a right answer does to a skill (damage, XP, defeat, level ups, badges, new mobs)
+// and what a wrong one costs (boss healing, hearts, death). Pure apart from the random mobs and auras picked for the next encounter. Side effects (sounds, toasts,
 // loot box) are described in the returned events and performed by the caller.
 
 import {
+    calculateDamage,
     calculateMobHealth,
     calculateXPReward,
     calculateXPToLevel,
@@ -14,6 +15,8 @@ import {
 } from './gameUtils';
 import { getRandomAura } from './mobDisplayUtils';
 import { addUniqueToArray } from './achievementUtils';
+
+export const MAX_PLAYER_HEALTH = 10;
 
 const BOSS_LEVEL_INTERVAL = 20;
 const MAX_DIFFICULTY = 7;
@@ -97,6 +100,18 @@ const levelUp = (next, skill, skillId) => {
 };
 
 /**
+ * Damage of a right answer. Cleaning, memory and minibosses fall in one hit.
+ * @returns {{ damage: number, actualDamage: number, isInstantDefeat: boolean, defeats: boolean }}
+ */
+export const planHit = (skill, skillId) => {
+    const damage = calculateDamage(skill.level, skill.difficulty || 1);
+    const isInstantDefeat =
+        skillId === 'cleaning' || skillId === 'memory' || getEncounterType(skill.level) === 'miniboss';
+    const actualDamage = isInstantDefeat ? skill.mobHealth : damage;
+    return { damage, actualDamage, isInstantDefeat, defeats: skill.mobHealth - actualDamage <= 0 };
+};
+
+/**
  * Applies one successful hit to a skill.
  * @returns {{ skill: object, events: { defeated: null | { encounterType: string, mob: string },
  *   levelRestored: boolean, leveledUp: boolean, badges: { level: number, tier: number }[] } }}
@@ -147,6 +162,26 @@ export const loseLevel = (skill) => ({
     lostLevel: skill.level > 1,
     recoveryDifficulty: Math.max(1, (skill.difficulty || 1) - 1),
 });
+
+/**
+ * Applies one wrong answer. A boss heals completely, any other mob costs a heart.
+ * The last heart costs a level and refills the hearts.
+ * @param {{ skill: object | null, playerHealth: number }} state skill in battle, null outside a battle
+ * @returns {{ skill: object | null, playerHealth: number, events: { bossHealed: boolean, died: boolean } }}
+ */
+export const resolveWrongAnswer = ({ skill, playerHealth }) => {
+    if (skill && getEncounterType(skill.level) === 'boss') {
+        return { skill: healMob(skill), playerHealth, events: { bossHealed: true, died: false } };
+    }
+    if (playerHealth > 1) {
+        return { skill, playerHealth: playerHealth - 1, events: { bossHealed: false, died: false } };
+    }
+    return {
+        skill: skill && loseLevel(skill),
+        playerHealth: MAX_PLAYER_HEALTH,
+        events: { bossHealed: false, died: true },
+    };
+};
 
 // Stats after a defeat
 export const recordDefeat = (stats, { encounterType, mob }) => {
