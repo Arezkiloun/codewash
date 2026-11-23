@@ -51,7 +51,7 @@ Every pull request runs `.github/workflows/ci.yml`. A red check blocks the merge
 ```
 electron/        Electron main process (desktop window)
 public/assets/   Images, sounds and theme assets, served as is
-src/app/         Entry point and root component (App.jsx still holds most of the game state)
+src/app/         Entry point, root component, and useProfile (profiles, saves, stats)
 src/games/       Mini-games (SkillCard) and the phantom event
 src/domain/      Pure game rules: combat, saves, XP, challenges, achievements
 src/infra/       Access to the outside world: storage, clock, sound

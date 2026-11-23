@@ -14,15 +14,18 @@ An arrow means "uses". Debt on a module spreads to every module above it.
 flowchart TD
     EXE["electron/main.cjs<br/>desktop window<br/>P-03"] --> MAIN["src/app/main.jsx"]
     CI[".github/workflows<br/>CI and Windows build<br/>C-22, P-06"] -. builds .-> EXE
-    MAIN --> APP["src/app/App.jsx<br/>all game state<br/>C-01, C-04, C-06, C-17 to C-20, C-25"]
+    MAIN --> APP["src/app/App.jsx<br/>battle, voice, carousel, menus<br/>C-01, C-04, C-06, C-17 to C-20, C-25"]
     APP --> GAMES["src/games/SkillCard.jsx<br/>the 6 mini-games<br/>C-09, C-10, C-12"]
     APP --> PHANTOM["src/games/PhantomEvent.jsx"]
     APP --> UI["src/ui/<br/>menus, drawers, modals, styles<br/>C-26, P-01, P-05, P-09, P-11"]
     APP --> DOMAIN["src/domain/<br/>pure rules: combat, saves, XP, achievements<br/>C-03, C-08, C-13, C-14, C-16"]
     GAMES --> DOMAIN
-    APP --> STORAGE["src/infra/storage.js<br/>localStorage"]
+    APP --> PROFILE["src/app/useProfile.js<br/>profiles, saves, stats"]
+    PROFILE --> DOMAIN
+    PROFILE --> STORAGE["src/infra/storage.js<br/>localStorage"]
+    PROFILE --> CLOCK
     PHANTOM --> STORAGE
-    APP --> CLOCK["src/infra/clock.js<br/>time"]
+    PHANTOM --> CLOCK["src/infra/clock.js<br/>time"]
     APP --> SOUND["src/infra/soundManager.js<br/>music and effects<br/>P-02"]
     GAMES -. "new Audio (C-10)" .-> ASSETS
     SOUND --> ASSETS["public/assets/<br/>images and sounds<br/>P-04"]
@@ -40,7 +43,7 @@ What breaks for the player when a part fails:
 | Electron and CI                    | No exe delivered, or an exe that is not locked down | P-03, P-06, C-22       |
 | Errors                             | A crash at school leaves no trace                   | C-04, P-10, P-11       |
 
-Where the state lives: 31 `useState` in `App.jsx`, module variables in `soundManager.js`, saves in `localStorage`.
+Where the state lives: 23 `useState` in `App.jsx`, 8 in `useProfile.js`, module variables in `soundManager.js`, saves in `localStorage`.
 Where the I/O happens: `localStorage` (only through `src/infra/storage.js`), time (`src/infra/clock.js`), audio (`soundManager.js`, plus `new Audio` in `SkillCard.jsx`), microphone (speech recognition in `App.jsx`), network (one Google font in `src/ui/index.css`).
 
 ## 2. Priority order
@@ -53,7 +56,7 @@ Same risk: the cheapest first. Effort: S = hours, M = a day, L = several days.
 | --- | ------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------- | --------- | ------ | ----------- |
 | 1   | [C-22](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/6)  | P1       | Repository settings                                    | Merge gates are not enforced: no branch protection (no admin rights)                          | H × H = 9 | S      | In progress |
 | 2   | [P-04](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/7)  | P1       | `public/assets/`                                       | 241 MB of uncompressed assets, 200 MB of them in 121 WAV files, all shipped in the exe        | H × H = 9 | M      | Open        |
-| 3   | [C-01](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/8)  | P1       | `src/app/App.jsx`                                      | God component: state, rules, voice, carousel and menus in one 1,253-line file                 | H × H = 9 | L      | In progress |
+| 3   | [C-01](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/8)  | P1       | `src/app/App.jsx`                                      | God component: battle, voice, carousel and menus in one 1,130-line file                       | H × H = 9 | L      | In progress |
 | 4   | [C-09](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/10) | P1       | `src/games/SkillCard.jsx`                              | Six mini-games in one component (one function of complexity 107). A new game means editing it | H × H = 9 | L      | Open        |
 | 5   | [C-03](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/11) | P1       | `src/domain/profileSave.js`                            | Saves have no format version: the next format change cannot be migrated safely                | H × M = 6 | M      | In progress |
 | 6   | [P-03](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/12) | P1       | `electron/main.cjs`                                    | No preload, no `contextBridge`, no CSP                                                        | H × M = 6 | M      | Open        |
@@ -113,12 +116,12 @@ Accepted, not fixed: C-15 (level 0 gives odd results, unreachable since levels s
 
 Partly fixed (still in the priority order above):
 
-| ID                                                                                          | Done so far                                                         | Before → after                                                    |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [C-01](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/8)  | `App.jsx` lost its storage, save and hit rules                      | 1,681 → 1,244 lines, complexity 286 → 182, worst function 31 → 16 |
-| [C-03](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/11) | Save loading moved to `src/domain/profileSave.js` and validated     | Save parser: complexity 31 in `App` → pure module, 100% covered   |
-| [C-04](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/13) | No more false save warnings on a fresh profile                      | Warnings at first start: 2 → 0                                    |
-| [C-07](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/20) | `App` and `PhantomEvent` read the time through `src/infra/clock.js` | Direct clock reads in `App.jsx`: 1 → 0                            |
+| ID                                                                                          | Done so far                                                                                                 | Before → after                                                                        |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [C-01](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/8)  | `App.jsx` lost its storage, save and combat rules. Profiles, saves and stats moved to the `useProfile` hook | 1,681 → 1,130 lines, complexity 286 → 155, worst function 31 → 16, `useState` 31 → 23 |
+| [C-03](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/11) | Save loading moved to `src/domain/profileSave.js` and validated                                             | Save parser: complexity 31 in `App` → pure module, 100% covered                       |
+| [C-04](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/13) | No more false save warnings on a fresh profile                                                              | Warnings at first start: 2 → 0                                                        |
+| [C-07](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/20) | `App` and `PhantomEvent` read the time through `src/infra/clock.js`                                         | Direct clock reads in `App.jsx`: 1 → 0                                                |
 
 ## 6. Measures
 
