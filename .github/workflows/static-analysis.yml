@@ -1,0 +1,29 @@
+name: Static analysis
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: static-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
+jobs:
+  ratchet:
+    name: Static analysis (no regression)
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/static-ratchet.mjs
