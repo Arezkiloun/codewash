@@ -21,7 +21,6 @@ import {
     generateMathProblem,
     getReadingWord,
     getWordForDifficulty,
-    calculateDamage,
     calculateMobHealth,
 } from '../domain/gameUtils';
 import {
@@ -56,7 +55,7 @@ import {
 } from '../domain/achievementUtils';
 import { storage, STORAGE_KEYS } from '../infra/storage';
 import { readProfileSummary, readSkills, readStats, readTheme, summarizeLevels } from '../domain/profileSave';
-import { healMob, loseLevel, recordDefeat, resolveHit } from '../domain/combat';
+import { MAX_PLAYER_HEALTH, planHit, recordDefeat, resolveHit, resolveWrongAnswer } from '../domain/combat';
 import { clock } from '../infra/clock';
 
 // Parent verification privilege constants
@@ -85,7 +84,7 @@ const App = () => {
             ? JSON.parse(storage.get(STORAGE_KEYS.parentStatus))
             : { 1: false, 2: false, 3: false },
     );
-    const [playerHealth, setPlayerHealth] = useState(10);
+    const [playerHealth, setPlayerHealth] = useState(MAX_PLAYER_HEALTH);
 
     const loadSkills = (profileId) => readSkills(storage.getProfileSave(profileId));
     const loadTheme = (profileId) => readTheme(storage.getProfileSave(profileId));
@@ -315,44 +314,23 @@ const App = () => {
 
     // Wrong answer: heals a boss, otherwise costs a heart, and a level on death
     const handleWrongAnswer = () => {
-        // Check if player is fighting a boss
-        if (battlingSkillId) {
-            const currentSkillState = skills[battlingSkillId];
-            const encounterType = getEncounterType(currentSkillState.level);
+        const skill = battlingSkillId ? skills[battlingSkillId] : null;
+        const { skill: next, playerHealth: health, events } = resolveWrongAnswer({ skill, playerHealth });
+        if (next !== skill) setSkills((prev) => ({ ...prev, [battlingSkillId]: next }));
+        setPlayerHealth(health);
 
-            // Boss fights: heal the boss instead of damaging the player
-            if (encounterType === 'boss') {
-                setSkills((prev) => ({ ...prev, [battlingSkillId]: healMob(prev[battlingSkillId]) }));
-
-                // Trigger boss healing animation
-                setBossHealing(battlingSkillId);
-                setTimeout(() => setBossHealing(null), BOSS_HEALING_ANIMATION_DURATION);
-
-                // Play fail sound to indicate mistake
-                playFail();
-                return;
-            }
+        if (events.bossHealed) {
+            setBossHealing(battlingSkillId);
+            setTimeout(() => setBossHealing(null), BOSS_HEALING_ANIMATION_DURATION);
         }
-
-        // Non-boss encounters: damage player
-        const newHealth = playerHealth - 1;
-        if (newHealth > 0) {
-            // Player takes damage but doesn't die - play fail sound
+        if (!events.died) {
             playFail();
-            setPlayerHealth(newHealth);
             return;
         }
 
-        // Death sequence - play UI death sound
         playDeath();
         setShowDeathOverlay(true);
-        setPlayerHealth(10); // Heal to full health
         updateStats((prevStats) => ({ ...prevStats, totalDeaths: (prevStats.totalDeaths || 0) + 1 }));
-
-        // Reduce player level by 1 for the active skill (minimum level 1)
-        if (battlingSkillId) {
-            setSkills((prev) => ({ ...prev, [battlingSkillId]: loseLevel(prev[battlingSkillId]) }));
-        }
 
         // End battle after short delay
         setTimeout(() => {
@@ -364,24 +342,12 @@ const App = () => {
     const handleRightAnswer = (skillId) => {
         if (!skillId) return;
         const skillConfig = SKILL_DATA.find((s) => s.id === skillId);
-        const currentSkillState = skills[skillId];
+        const currentSkills = skills;
+        const currentSkillState = currentSkills[skillId];
         const skillDifficulty = currentSkillState.difficulty || 1;
         const playerLevel = currentSkillState.level;
         const currentMobName = currentSkillState.currentMob;
-
-        // Calculate damage using new RPG formulas
-        const damage = calculateDamage(playerLevel, skillDifficulty);
-
-        // Get encounter type for current level
-        const encounterType = getEncounterType(playerLevel);
-
-        // Cleaning/memory/miniboss are defeated in single hit
-        const isMiniboss = encounterType === 'miniboss' && skillConfig.id !== 'cleaning';
-        const isInstantDefeat = skillConfig.id === 'cleaning' || skillConfig.id === 'memory' || isMiniboss;
-        const actualDamage = isInstantDefeat ? currentSkillState.mobHealth : damage;
-
-        // Determine if this hit will defeat the mob
-        const willDefeatMob = currentSkillState.mobHealth - actualDamage <= 0;
+        const { damage, actualDamage, isInstantDefeat, defeats: willDefeatMob } = planHit(currentSkillState, skillId);
 
         // Show damage numbers and play sounds
         if (skillConfig.id !== 'memory') {
@@ -416,7 +382,7 @@ const App = () => {
 
         if (events.defeated) {
             updateStats((prevStats) => recordDefeat(prevStats, events.defeated), {
-                ...skills,
+                ...currentSkills,
                 [skillId]: { ...currentSkillState, level: next.level },
             });
         }
