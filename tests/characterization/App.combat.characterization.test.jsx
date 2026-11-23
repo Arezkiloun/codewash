@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from '@/app/App';
 
+// Renders the whole game: a loaded machine needs more than the default 5 s
+vi.setConfig({ testTimeout: 15_000 });
+
 // Golden master of a math battle, driven through the UI like a player would.
 // Math.random, Date and timers are frozen so mobs, damage and XP are stable.
 

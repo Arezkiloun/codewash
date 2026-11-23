@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import App from '@/app/App';
 
+// Renders the whole game: a loaded machine needs more than the default 5 s
+vi.setConfig({ testTimeout: 15_000 });
+
 // Golden master of what the game writes to localStorage on boot.
 // Math.random and Date are frozen so the generated mobs, auras and login dates are stable.
 

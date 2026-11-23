@@ -3,6 +3,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import App from '@/app/App';
 import { getReadingWord } from '@/domain/gameUtils';
 
+// Renders the whole game: a loaded machine needs more than the default 5 s
+vi.setConfig({ testTimeout: 15_000 });
+
 // Golden master of a reading battle, driven through a fake speech recognition.
 // Math.random is frozen at 0, so every challenge asks for the same word.
 

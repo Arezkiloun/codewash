@@ -13,7 +13,6 @@ export default defineConfig({
         environment: 'jsdom',
         setupFiles: ['./tests/setup.js'],
         include: ['tests/**/*.test.{js,jsx}'],
-        testTimeout: 20000, // Characterization tests render the whole game and pass 5 s on a loaded machine
         coverage: {
             provider: 'v8',
             include: ['src/**/*.{js,jsx}'],
