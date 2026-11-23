@@ -53,15 +53,8 @@ import {
     getNewTierAchievements,
     isAchievementUnlocked,
 } from '../domain/achievementUtils';
-import { storage, STORAGE_KEYS } from '../infra/storage';
-import { readProfileSummary, readSkills, readStats, readTheme, summarizeLevels } from '../domain/profileSave';
 import { MAX_PLAYER_HEALTH, planHit, recordDefeat, resolveHit, resolveWrongAnswer } from '../domain/combat';
-import { clock } from '../infra/clock';
-
-// Parent verification privilege constants
-const PARENT_PRIVILEGE_LEVEL = 200;
-const PARENT_PRIVILEGE_DIFFICULTY = 7;
-const PARENT_PRIVILEGE_BADGES = [1, 2, 3, 4, 5, 6, 7, 8];
+import { useProfile } from './useProfile';
 
 // Voice recognition constants
 const MIN_SPOKEN_TEXT_LENGTH = 2;
@@ -71,34 +64,28 @@ const MIC_OFF_TEXT = 'Mic Off';
 const BOSS_HEALING_ANIMATION_DURATION = 600;
 
 const App = () => {
-    const [currentProfile, setCurrentProfile] = useState(() =>
-        storage.get(STORAGE_KEYS.currentProfile) ? parseInt(storage.get(STORAGE_KEYS.currentProfile)) : 1,
-    );
-    const [profileNames, setProfileNames] = useState(() =>
-        storage.get(STORAGE_KEYS.profileNames)
-            ? JSON.parse(storage.get(STORAGE_KEYS.profileNames))
-            : { 1: 'Player 1', 2: 'Player 2', 3: 'Player 3' },
-    );
-    const [parentStatus, setParentStatus] = useState(() =>
-        storage.get(STORAGE_KEYS.parentStatus)
-            ? JSON.parse(storage.get(STORAGE_KEYS.parentStatus))
-            : { 1: false, 2: false, 3: false },
-    );
+    const {
+        currentProfile,
+        profileNames,
+        parentStatus,
+        skills,
+        setSkills,
+        activeTheme,
+        setActiveTheme,
+        stats,
+        setStats,
+        selectedBorder,
+        setSelectedBorder,
+        borderColor,
+        setBorderColor,
+        getProfileStats,
+        switchProfile,
+        renameProfile,
+        verifyParent,
+        resetProfile,
+    } = useProfile();
     const [playerHealth, setPlayerHealth] = useState(MAX_PLAYER_HEALTH);
 
-    const loadSkills = (profileId) => readSkills(storage.getProfileSave(profileId));
-    const loadTheme = (profileId) => readTheme(storage.getProfileSave(profileId));
-    const loadStats = (profileId) => readStats(storage.getProfileSave(profileId));
-
-    const getProfileStats = (id, liveSkills = null) => {
-        // Live skills of the loaded profile include changes not saved yet
-        if (liveSkills) return { ...summarizeLevels(liveSkills), skills: liveSkills, theme: activeTheme };
-        return readProfileSummary(storage.getProfileSave(id));
-    };
-
-    const [skills, setSkills] = useState(() => loadSkills(currentProfile));
-    const [activeTheme, setActiveTheme] = useState(() => loadTheme(currentProfile));
-    const [stats, setStats] = useState(() => loadStats(currentProfile));
     const [achievementToast, setAchievementToast] = useState(null);
     const [battlingSkillId, setBattlingSkillId] = useState(null);
     const [battleDifficulty, setBattleDifficulty] = useState(null); // Track battle's starting difficulty for consistent challenge generation
@@ -123,34 +110,9 @@ const App = () => {
     const challengeDataRef = useRef(null);
     const handleSuccessHitRef = useRef(null); // Latest hit handler, for the speech recognition callback
     const damageIdRef = useRef(0); // Counter for generating unique damage number IDs
-    const loginTrackedRef = useRef(false); // Track if we've already recorded today's login
     const [bgmVol, setBgmVol] = useState(0.3);
     const [sfxVol, setSfxVolState] = useState(0.5);
     const bgmManager = useRef(getBGMManager());
-
-    // Cosmetics state
-    const [selectedBorder, setSelectedBorder] = useState(() => {
-        const saved = storage.get(STORAGE_KEYS.borderEffect(currentProfile));
-        return saved || 'solid';
-    });
-    const [borderColor, setBorderColor] = useState(() => {
-        const saved = storage.get(STORAGE_KEYS.borderColor(currentProfile));
-        return saved || '#FFD700';
-    });
-
-    useEffect(() => {
-        const dataToSave = { skills: skills, theme: activeTheme, stats: stats };
-        storage.set(STORAGE_KEYS.profileSave(currentProfile), JSON.stringify(dataToSave));
-        storage.set(STORAGE_KEYS.currentProfile, currentProfile);
-        storage.set(STORAGE_KEYS.profileNames, JSON.stringify(profileNames));
-        storage.set(STORAGE_KEYS.parentStatus, JSON.stringify(parentStatus));
-    }, [skills, currentProfile, activeTheme, profileNames, parentStatus, stats]);
-
-    // Save cosmetics preferences
-    useEffect(() => {
-        storage.set(STORAGE_KEYS.borderEffect(currentProfile), selectedBorder);
-        storage.set(STORAGE_KEYS.borderColor(currentProfile), borderColor);
-    }, [selectedBorder, borderColor, currentProfile]);
 
     // Calculate unlocked borders based on earned badges (memoized)
     const unlockedBorders = React.useMemo(() => {
@@ -309,7 +271,7 @@ const App = () => {
                 checkAchievements(stats, newStats, skills, newSkills);
             }, 100);
         },
-        [stats, skills, checkAchievements],
+        [stats, skills, setStats, checkAchievements],
     );
 
     // Skills and hearts as the answers left them, ahead of the next render: two answers handled
@@ -478,7 +440,7 @@ const App = () => {
                 updateStats((prevStats) => ({ ...prevStats, themeChanges: (prevStats.themeChanges || 0) + 1 }));
             }
         },
-        [activeTheme, updateStats],
+        [activeTheme, setActiveTheme, updateStats],
     );
 
     // Wrapper for setSelectedBorder to track border changes
@@ -489,7 +451,7 @@ const App = () => {
                 updateStats((prevStats) => ({ ...prevStats, borderChanges: (prevStats.borderChanges || 0) + 1 }));
             }
         },
-        [selectedBorder, updateStats],
+        [selectedBorder, setSelectedBorder, updateStats],
     );
 
     // Award a free level from phantom click
@@ -555,66 +517,7 @@ const App = () => {
     const handleSwitchProfile = (newId) => {
         if (newId === currentProfile) return;
         playClick();
-        const newSkills = loadSkills(newId);
-        const newTheme = loadTheme(newId);
-        setSkills(newSkills);
-        setActiveTheme(newTheme);
-        setStats(loadStats(newId));
-        setSelectedBorder(storage.get(STORAGE_KEYS.borderEffect(newId)) || 'solid');
-        setBorderColor(storage.get(STORAGE_KEYS.borderColor(newId)) || '#FFD700');
-        setCurrentProfile(newId);
-    };
-    const handleRenameProfile = (id, newName) => {
-        setProfileNames((prev) => ({ ...prev, [id]: newName }));
-    };
-    const handleParentVerified = (profileId, verified) => {
-        setParentStatus((prev) => ({ ...prev, [profileId]: verified }));
-
-        if (verified && profileId === currentProfile) {
-            // When parent verification passes, apply parent privileges to all skills
-            setSkills((prev) => {
-                const updated = {};
-                Object.keys(prev).forEach((skillId) => {
-                    const current = prev[skillId];
-                    updated[skillId] = {
-                        ...current,
-                        level: PARENT_PRIVILEGE_LEVEL,
-                        difficulty: PARENT_PRIVILEGE_DIFFICULTY,
-                        earnedBadges: [...PARENT_PRIVILEGE_BADGES],
-                        mobHealth: calculateMobHealth(PARENT_PRIVILEGE_DIFFICULTY, PARENT_PRIVILEGE_LEVEL),
-                        mobMaxHealth: calculateMobHealth(PARENT_PRIVILEGE_DIFFICULTY, PARENT_PRIVILEGE_LEVEL),
-                    };
-                });
-                return updated;
-            });
-
-            // Force a re-render to ensure UI immediately reflects the new levels
-            setTimeout(() => {
-                setSkills((current) => ({ ...current }));
-            }, 0);
-        }
-    };
-    const handleReset = () => {
-        // Remove skills data for current profile
-        storage.removeProfileSave(currentProfile);
-
-        // Update parent status in storage directly
-        const currentParentStatus = storage.get(STORAGE_KEYS.parentStatus);
-        const parentStatusObj = currentParentStatus
-            ? JSON.parse(currentParentStatus)
-            : { 1: false, 2: false, 3: false };
-        parentStatusObj[currentProfile] = false;
-        storage.set(STORAGE_KEYS.parentStatus, JSON.stringify(parentStatusObj));
-
-        // Update profile name in storage directly
-        const currentProfileNames = storage.get(STORAGE_KEYS.profileNames);
-        const profileNamesObj = currentProfileNames
-            ? JSON.parse(currentProfileNames)
-            : { 1: 'Player 1', 2: 'Player 2', 3: 'Player 3' };
-        profileNamesObj[currentProfile] = `Player ${currentProfile}`;
-        storage.set(STORAGE_KEYS.profileNames, JSON.stringify(profileNamesObj));
-
-        window.location.reload();
+        switchProfile(newId);
     };
 
     // Helper function to stop and cleanup speech recognition
@@ -748,23 +651,6 @@ const App = () => {
             setTimeout(() => setAchievementToast(null), 6000);
         }
     }, [achievementToast]);
-
-    // Track login date (once per day)
-    useEffect(() => {
-        if (loginTrackedRef.current) return; // Skip if already tracked
-        loginTrackedRef.current = true;
-
-        const today = clock.today(); // YYYY-MM-DD format
-        const currentDates = stats.loginDates || [];
-        // Only set if today's date is not already recorded
-        if (!currentDates.includes(today)) {
-            setStats((prev) => ({
-                ...prev,
-                loginDates: [...(prev.loginDates || []), today],
-            }));
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []); // Run once on mount, guarded by loginTrackedRef
 
     const getVisibleItems = () => {
         const items = [];
@@ -930,13 +816,13 @@ const App = () => {
                 currentProfile={currentProfile}
                 onSwitchProfile={handleSwitchProfile}
                 profileNames={profileNames}
-                onRenameProfile={handleRenameProfile}
+                onRenameProfile={renameProfile}
                 getProfileStats={getProfileStats}
                 parentStatus={parentStatus}
-                onParentVerified={handleParentVerified}
+                onParentVerified={verifyParent}
                 currentSkills={skills}
             />
-            <ResetModal isOpen={isResetOpen} onClose={() => setIsResetOpen(false)} onConfirm={handleReset} />
+            <ResetModal isOpen={isResetOpen} onClose={() => setIsResetOpen(false)} onConfirm={resetProfile} />
             <BugReportModal isOpen={isBugReportOpen} onClose={() => setIsBugReportOpen(false)} />
 
             {/* Top Right Buttons */}
