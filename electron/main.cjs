@@ -1,7 +1,14 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 
 let mainWindow;
+
+// Capture de la fenêtre du jeu, en PNG encodé en base64, pour le rapport de bug
+ipcMain.handle('bug-report:screenshot', async () => {
+    if (!mainWindow) return null;
+    const image = await mainWindow.webContents.capturePage();
+    return image.toPNG().toString('base64');
+});
 
 function createWindow() {
     // Create the browser window with appropriate size for the game
