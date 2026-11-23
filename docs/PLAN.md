@@ -9,21 +9,21 @@ Découpage du projet en deux parties autonomes. Chacun avance de son côté, les
 
 ## En bref : qui fait quoi
 
-| Exigence du sujet                                                    | Théo (Cœur)                                                        | Toi (Plateforme)                                                                                |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Lancer le projet + le documenter                                     | Fait (README, `docs/LAUNCH.md`, scripts)                           | Build Windows : `docs/BUILD.md`, fix `build-exe.yml`                                            |
-| Registre de dette `docs/DEBT.md` (mid-term)                          | Entrées `C-xx` de la zone Cœur                                     | **Propriétaire** : carte, métriques baseline, matrice de risque, plan d'attaque, entrées `P-xx` |
-| Filet de sécurité : tests + CI + gates                               | Vitest, CI (`ci.yml`), gates, tests de caractérisation             | Analyse statique dans la CI (`static-analysis.yml`)                                             |
-| Jet dirigé : domaine / I/O, horloge, config, globals                 | `App.jsx`, `SkillCard.jsx`, sauvegardes, horloge, aléatoire        | `soundManager.js`, Electron (preload/IPC), styles                                               |
-| Points chauds : duplication, couplage, parsers, erreurs silencieuses | Zone Cœur                                                          | Zone Plateforme + logger d'erreurs                                                              |
-| Features (4 au total)                                                | **New game** (trivia) + **New game+**                              | **Bug Reporting** + **Improve performance**                                                     |
-| Passation                                                            | `ARCHITECTURE.md`, `CHANGELOG.md`, `HOW_TO_ADD_A_GAME.md`, ADR `C` | `RUNBOOK.md`, `PERFORMANCE.md`, `BUG_REPORTING.md`, `BUILD.md`, ADR `P`                         |
+| Exigence du sujet                                                    | Théo (Cœur)                                                               | Toi (Plateforme)                                                                                |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Lancer le projet + le documenter                                     | Fait (README, `docs/LAUNCH.md`, scripts)                                  | Build Windows : `docs/BUILD.md`, fix `build-exe.yml`                                            |
+| Registre de dette `docs/DEBT.md` (mid-term)                          | Entrées `C-xx` de la zone Cœur                                            | **Propriétaire** : carte, métriques baseline, matrice de risque, plan d'attaque, entrées `P-xx` |
+| Filet de sécurité : tests + CI + gates                               | Vitest, CI (`ci.yml`), gates, tests de caractérisation                    | Analyse statique dans la CI (`static-analysis.yml`)                                             |
+| Jet dirigé : domaine / I/O, horloge, config, globals                 | `App.jsx`, `SkillCard.jsx`, sauvegardes, horloge, aléatoire               | `soundManager.js`, Electron (preload/IPC), styles                                               |
+| Points chauds : duplication, couplage, parsers, erreurs silencieuses | Zone Cœur                                                                 | Zone Plateforme + logger d'erreurs                                                              |
+| Features (4 au total, + 2 en fin de projet)                          | **New game** (trivia) + **New game+**, puis **Translation** et **Themes** | **Bug Reporting** + **Improve performance**                                                     |
+| Passation                                                            | `ARCHITECTURE.md`, `CHANGELOG.md`, `HOW_TO_ADD_A_GAME.md`, ADR `C`        | `RUNBOOK.md`, `PERFORMANCE.md`, `BUG_REPORTING.md`, `BUILD.md`, ADR `P`                         |
 
 ## Pourquoi ce découpage
 
 - Presque toute la logique vit dans deux fichiers : `src/app/App.jsx` (1 492 lignes) et `src/games/SkillCard.jsx` (778 lignes). Celui qui les refactore doit aussi porter les features qui en dépendent : le trivia et New game+ demandent un registre de mini-jeux branché sur ces deux fichiers. Les deux à la fois dans les mêmes fichiers = conflits garantis, donc un seul propriétaire.
 - Bug Reporting et Performance vivent autour : `electron/`, `src/app/main.jsx`, `index.html`, `soundManager.js`, `public/assets/`, `GlobalStyles.jsx`, `BugReportModal.jsx`. Peu de recouvrement avec le Cœur.
-- Translation écartée : elle touche toutes les chaînes de tous les composants, en conflit permanent avec le refactor du Cœur. Themes écartée : recouvre les assets des mini-jeux et le registre. On le justifiera en soutenance, et on les note dans le registre comme dette restante.
+- Translation et Themes : ajoutées en fin de projet par Théo (#58, #59), une fois `App` et les mini-jeux découpés. Les textes et les assets seront alors regroupés, sans conflit avec les refactors.
 
 ## Ce qui est déjà fait (J0)
 
@@ -52,7 +52,7 @@ Règle : on ne modifie pas un fichier de l'autre zone sans PR relue par l'autre.
 
 Ce sont les seuls points où on dépend l'un de l'autre. On les livre tôt, on ne casse pas leur signature sans prévenir.
 
-1. **Logger** (toi, avant le mid-term) : `src/infra/logger.js`
+1. **Logger** (toi, P-10, #18) : `src/infra/logger.js`
    - `logger.info|warn|error(message, context?)`, `logger.getEntries()` (tampon circulaire, ~500 entrées), `installGlobalHandlers()` (`window.onerror`, `unhandledrejection`).
    - Sert ton bug report (logs d'erreur). Théo l'utilise pour remplacer les `catch { console.warn }` silencieux du Cœur.
 2. **Sauvegardes** (Théo, avant le mid-term) : `src/infra/storage.js`
@@ -159,13 +159,13 @@ Le sujet demande : démarrage instantané, écran de chargement avec le pourcent
 ## Règles de travail
 
 - Plus aucun push direct sur `main` à partir de maintenant. On n'a pas les droits admin du dépôt, donc pas de protection de branche technique tant que l'équipe pédagogique ne l'active pas : la règle tient par discipline, et on ne merge jamais une PR rouge. Une branche par sujet : `core/...` ou `platform/...` (ex. `platform/bug-report-transport`).
-- Une PR = une intention, petite. Titre : phrase courte en anglais + ID de dette, ex. `Extract the sound state from module globals (P-01)`. Description : entrée traitée, ce qui change, comment c'est testé, chiffres avant/après si refactor.
+- Une issue = une branche `type/ID-sujet` (ex. `fix/P-01-dead-menu-drawer`) = une PR, petite. Titre en Conventional Commits, ex. `refactor(sound): extract the sound state from module globals`. Description : le template, avec `Closes #n`. Règles complètes dans `CONTRIBUTING.md`.
 - CI verte obligatoire. On met la branche à jour avec `main` avant de merger, puis merge commit (pas de squash) pour garder chaque petit commit dans l'historique.
-- PR entièrement dans ta zone : tu merges toi-même dès que la CI est verte. PR qui touche un fichier partagé ou de l'autre zone : relecture de l'autre sous 24 h.
+- Toute PR est relue et approuvée par l'autre avant le merge, même entièrement dans sa zone (retour du jury). Relecture sous 24 h.
 - Tests : 100 % du code ajouté, au moins 80 % des lignes modifiées (la CI bloque sous 80 %).
 - `package-lock.json` en conflit : ne jamais fusionner à la main. Prendre la version de `main` puis relancer `npm install <tes dépendances>`.
 - `DEBT.md` : chacun n'édite que ses entrées. ADR : `docs/adr/C01-...` pour Théo, `docs/adr/P01-...` pour toi, pas de collision de numéros.
-- Commits en anglais, phrases courtes, avec ta propre identité git.
+- Commits en Conventional Commits (`type(scope): phrase courte`), en anglais, avec ta propre identité git.
 - Communication : un message court par jour sur Discord (fait / suivant / bloqué) et un appel à chaque jalon.
 
 ## Soutenances
@@ -202,8 +202,8 @@ Théo
 Toi
 
 - [ ] Clone, `npm run check` vert en local
-- [ ] `npm run metrics` + métriques baseline
-- [ ] `DEBT.md` v1 : carte, entrées `P-xx`, matrice de risque, plan d'attaque
+- [x] Métriques baseline : `npm run metrics` (taille, complexité, assets) et `scripts/metrics.sh` (duplication, dépendances)
+- [x] `DEBT.md` v1 : carte, entrées `P-xx`, matrice de risque, plan d'attaque
 - [ ] Analyse statique dans la CI, `build-exe.yml` corrigé
 - [ ] `logger.js`
 - [ ] Refactors Plateforme (son, Electron, styles, code mort)
