@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { Menu, Sparkles, Gift, Maximize, Minimize, Settings, Bug } from 'lucide-react';
 
 // Modules
@@ -312,12 +312,33 @@ const App = () => {
         [stats, skills, checkAchievements],
     );
 
+    // Skills and hearts as the answers left them, ahead of the next render: two answers handled
+    // before React renders again (quick voice results) must both count
+    const latest = useRef({ skills, playerHealth });
+    useLayoutEffect(() => {
+        latest.current = { skills, playerHealth };
+    });
+
+    const applySkill = (skillId, skill) => {
+        latest.current = { ...latest.current, skills: { ...latest.current.skills, [skillId]: skill } };
+        setSkills((prev) => ({ ...prev, [skillId]: skill }));
+    };
+
+    const applyHealth = (health) => {
+        latest.current = { ...latest.current, playerHealth: health };
+        setPlayerHealth(health);
+    };
+
     // Wrong answer: heals a boss, otherwise costs a heart, and a level on death
     const handleWrongAnswer = () => {
-        const skill = battlingSkillId ? skills[battlingSkillId] : null;
-        const { skill: next, playerHealth: health, events } = resolveWrongAnswer({ skill, playerHealth });
-        if (next !== skill) setSkills((prev) => ({ ...prev, [battlingSkillId]: next }));
-        setPlayerHealth(health);
+        const skill = battlingSkillId ? latest.current.skills[battlingSkillId] : null;
+        const {
+            skill: next,
+            playerHealth: health,
+            events,
+        } = resolveWrongAnswer({ skill, playerHealth: latest.current.playerHealth });
+        if (next !== skill) applySkill(battlingSkillId, next);
+        applyHealth(health);
 
         if (events.bossHealed) {
             setBossHealing(battlingSkillId);
@@ -342,7 +363,7 @@ const App = () => {
     const handleRightAnswer = (skillId) => {
         if (!skillId) return;
         const skillConfig = SKILL_DATA.find((s) => s.id === skillId);
-        const currentSkills = skills;
+        const currentSkills = latest.current.skills;
         const currentSkillState = currentSkills[skillId];
         const skillDifficulty = currentSkillState.difficulty || 1;
         const playerLevel = currentSkillState.level;
@@ -378,7 +399,7 @@ const App = () => {
             skillDifficulty,
             playerLevel,
         });
-        setSkills((prev) => ({ ...prev, [skillId]: next }));
+        applySkill(skillId, next);
 
         if (events.defeated) {
             updateStats((prevStats) => recordDefeat(prevStats, events.defeated), {
