@@ -36,6 +36,13 @@ const say = (transcript) => act(() => recognition.onresult({ results: [[{ transc
 const sayRight = () => say(getReadingWord(1));
 const sayWrong = () => say('WRONG WORD');
 
+// Two results handled before React renders again, as happens when the recognition is quick
+const sayTwice = (transcript) =>
+    act(() => {
+        recognition.onresult({ results: [[{ transcript }]] });
+        recognition.onresult({ results: [[{ transcript }]] });
+    });
+
 describe('App reading battle', () => {
     beforeEach(() => {
         vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
@@ -90,5 +97,18 @@ describe('App reading battle', () => {
         for (let i = 0; i < 10; i++) sayWrong();
         expect(profile().stats.totalDeaths).toBe(1);
         expect(reading()).toMatchObject({ level: 4, lostLevel: true, recoveryDifficulty: 1 });
+    });
+
+    it('counts both hits of two words read right before the next render', () => {
+        startReadingBattle();
+        sayTwice(getReadingWord(1));
+        expect(reading().mobHealth).toBe(36);
+    });
+
+    it('counts both hearts of two words read wrong before the next render', () => {
+        startReadingBattle();
+        sayTwice('WRONG WORD');
+        for (let i = 0; i < 8; i++) sayWrong();
+        expect(profile().stats.totalDeaths).toBe(1);
     });
 });

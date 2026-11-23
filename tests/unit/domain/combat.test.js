@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { healMob, loseLevel, recordDefeat, resolveHit } from '@/domain/combat';
+import {
+    MAX_PLAYER_HEALTH,
+    healMob,
+    loseLevel,
+    planHit,
+    recordDefeat,
+    resolveHit,
+    resolveWrongAnswer,
+} from '@/domain/combat';
 import { createInitialSkill } from '@/domain/profileSave';
 import { calculateXPToLevel } from '@/domain/gameUtils';
 
@@ -213,5 +221,63 @@ describe('loseLevel', () => {
 
     it('never goes below level 1 or difficulty 1', () => {
         expect(loseLevel({ level: 1 })).toEqual({ level: 1, lostLevel: false, recoveryDifficulty: 1 });
+    });
+});
+
+describe('planHit', () => {
+    it('deals the difficulty damage to a common mob', () => {
+        expect(planHit(skillAt('math'), 'math')).toEqual({
+            damage: 12,
+            actualDamage: 12,
+            isInstantDefeat: false,
+            defeats: false,
+        });
+    });
+
+    it('defeats the mob when the hit takes its last points', () => {
+        expect(planHit(skillAt('math', { mobHealth: 12 }), 'math').defeats).toBe(true);
+    });
+
+    it.each(['cleaning', 'memory'])('defeats a %s mob in one hit', (skillId) => {
+        expect(planHit(skillAt(skillId), skillId)).toMatchObject({ isInstantDefeat: true, defeats: true });
+    });
+
+    it('defeats a miniboss in one hit', () => {
+        const plan = planHit(skillAt('math', { level: 10 }), 'math');
+        expect(plan).toMatchObject({ isInstantDefeat: true, actualDamage: 60, defeats: true });
+    });
+});
+
+describe('resolveWrongAnswer', () => {
+    it('fully heals a boss and keeps the hearts', () => {
+        const boss = skillAt('math', { level: 20, mobHealth: 12 });
+        const { skill, playerHealth, events } = resolveWrongAnswer({ skill: boss, playerHealth: 4 });
+        expect(skill.mobHealth).toBe(boss.mobMaxHealth);
+        expect(playerHealth).toBe(4);
+        expect(events).toEqual({ bossHealed: true, died: false });
+    });
+
+    it('costs a heart against any other mob', () => {
+        const mob = skillAt('math', { level: 5 });
+        const result = resolveWrongAnswer({ skill: mob, playerHealth: 4 });
+        expect(result).toEqual({ skill: mob, playerHealth: 3, events: { bossHealed: false, died: false } });
+    });
+
+    it('costs a level and refills the hearts on the last heart', () => {
+        const { skill, playerHealth, events } = resolveWrongAnswer({
+            skill: skillAt('math', { level: 5 }),
+            playerHealth: 1,
+        });
+        expect(skill).toMatchObject({ level: 4, lostLevel: true });
+        expect(playerHealth).toBe(MAX_PLAYER_HEALTH);
+        expect(events).toEqual({ bossHealed: false, died: true });
+    });
+
+    it('costs hearts outside a battle without touching any skill', () => {
+        expect(resolveWrongAnswer({ skill: null, playerHealth: 1 })).toEqual({
+            skill: null,
+            playerHealth: MAX_PLAYER_HEALTH,
+            events: { bossHealed: false, died: true },
+        });
     });
 });
