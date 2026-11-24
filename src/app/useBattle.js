@@ -13,6 +13,7 @@ import {
     playSuccessfulHit,
 } from '../infra/soundManager';
 import { useVoice } from './useVoice';
+import { random } from '../infra/random';
 
 // Boss healing animation duration (ms)
 const BOSS_HEALING_ANIMATION_DURATION = 600;
@@ -140,7 +141,7 @@ export const useBattle = ({ skills, setSkills, updateStats, startBGM, showLoot }
             const id = ++damageIdRef.current;
             setDamageNumbers((prev) => [
                 ...prev,
-                { id, skillId, val: actualDamage, x: Math.random() * 100 - 50, y: Math.random() * 50 - 25 },
+                { id, skillId, val: actualDamage, x: random.float() * 100 - 50, y: random.float() * 50 - 25 },
             ]);
             setTimeout(() => setDamageNumbers((prev) => prev.filter((n) => n.id !== id)), 800);
 
