@@ -23,3 +23,4 @@ reports/
 
 # Local copy of the project as received, kept for comparison, never committed
 original/
+.env*.local
