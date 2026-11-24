@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import ReactDOM from 'react-dom';
-import { Mic, Plus, Minus } from 'lucide-react';
+import { Plus, Minus } from 'lucide-react';
 import SafeImage from '../ui/common/SafeImage';
 import MobWithAura from '../ui/common/MobWithAura';
 import ParentalVerificationModal from '../ui/common/ParentalVerificationModal';
@@ -13,17 +13,17 @@ import {
     MINIBOSS_MOBS,
     DIFFICULTY_IMAGES,
     DIFFICULTY_CONTENT,
-    HOMOPHONES,
 } from '../data/gameData';
 import { playClick, getSfxVolume } from '../infra/soundManager';
 import { calculateXPToLevel } from '../domain/gameUtils';
 import { AURA_ADJECTIVES } from '../domain/mobDisplayUtils';
 import { random } from '../infra/random';
+import { ChallengeBox, ChallengeWord } from './ChallengeBox';
+import { playMismatch } from './playMismatch';
+import { getGame } from './registry';
 
 const PRESTIGE_LEVEL_THRESHOLD = 20;
 
-// Voice recognition constants
-const MIN_SPOKEN_TEXT_LENGTH = 2;
 // Tempo constants for pattern recognition
 const MAX_TEMPO_DELAY = 800; // Slowest tempo (difficulty 1, round 1)
 const MIN_TEMPO_DELAY = 200; // Fastest tempo (difficulty 7, always)
@@ -96,14 +96,13 @@ const SkillCard = ({
     borderColor,
     bossHealing,
 }) => {
+    // Screen of the battle for the games of the registry, the others are drawn below
+    const Game = getGame(config.challengeType)?.Game;
     const [mathInput, setMathInput] = useState('');
     const [isHit, setIsHit] = useState(false);
     const [isWrong, setIsWrong] = useState(false);
-    const [isReadingWrong, setIsReadingWrong] = useState(false);
     const prevDamageCount = useRef(0);
     const inputRef = useRef(null);
-    const readingWordRef = useRef(null);
-    const prevSpokenTextRef = useRef('');
 
     const [memoryCards, setMemoryCards] = useState([]);
     const [flippedIndices, setFlippedIndices] = useState([]);
@@ -283,13 +282,6 @@ const SkillCard = ({
 
     const buttonStyle = getButtonStyle();
 
-    // Helper function to play mismatch sound with proper volume
-    const playMismatch = () => {
-        const audio = new Audio(BASE_ASSETS.audio.mismatch);
-        audio.volume = getSfxVolume();
-        audio.play().catch(() => {});
-    };
-
     useEffect(() => {
         setMathInput('');
     }, [challenge]);
@@ -331,33 +323,6 @@ const SkillCard = ({
         }
         prevDamageCount.current = damageNumbers.length;
     }, [damageNumbers]);
-
-    // Detect wrong reading answer based on spoken text changes
-    useEffect(() => {
-        if (
-            config.challengeType === 'reading' &&
-            isBattling &&
-            spokenText &&
-            spokenText !== 'Listening...' &&
-            spokenText !== 'Mic Off'
-        ) {
-            // Check if spoken text changed
-            if (spokenText !== prevSpokenTextRef.current) {
-                if (challenge?.answer) {
-                    const homophones = HOMOPHONES[challenge.answer];
-                    const isCorrect =
-                        spokenText === challenge.answer || (homophones && homophones.includes(spokenText));
-                    // Assume wrong if text is substantial and doesn't match (including homophones)
-                    if (!isCorrect && spokenText.length >= MIN_SPOKEN_TEXT_LENGTH) {
-                        // Trigger wrong animation
-                        setIsReadingWrong(true);
-                        setTimeout(() => setIsReadingWrong(false), 500);
-                    }
-                }
-                prevSpokenTextRef.current = spokenText;
-            }
-        }
-    }, [spokenText, config.challengeType, isBattling, challenge?.answer]);
 
     // Pattern config based on difficulty
     const patternConfig = DIFFICULTY_CONTENT.patterns[difficulty] || DIFFICULTY_CONTENT.patterns[1];
@@ -709,11 +674,18 @@ const SkillCard = ({
                                             </div>
                                         )}
                                     </div>
+                                ) : Game ? (
+                                    <Game
+                                        challenge={challenge}
+                                        isBattling={isBattling}
+                                        isListening={isListening}
+                                        spokenText={spokenText}
+                                        onMicClick={onMicClick}
+                                        onAnswer={onMathSubmit}
+                                    />
                                 ) : (
                                     <>
-                                        <div
-                                            className={`flex-1 bg-black/40 rounded border-2 flex items-center justify-center mb-3 p-2 relative overflow-hidden w-full ${isReadingWrong ? 'border-red-500 bg-red-900/30 animate-shake' : 'border-[#555]'}`}
-                                        >
+                                        <ChallengeBox>
                                             {config.challengeType === 'writing' ? (
                                                 // Display single or multiple item images for writing challenge
                                                 <div className="flex items-center justify-center gap-2">
@@ -732,79 +704,9 @@ const SkillCard = ({
                                                     ))}
                                                 </div>
                                             ) : (
-                                                (() => {
-                                                    const word = challenge?.question.replace('Write: ', '') || '';
-                                                    // Use dynamic sizing that always fits the container
-                                                    // Start with a base size and let CSS handle the overflow
-                                                    return (
-                                                        <span
-                                                            ref={readingWordRef}
-                                                            className="text-white font-bold tracking-wider px-2"
-                                                            style={{
-                                                                fontSize: 'clamp(1rem, 8vw, 2.5rem)',
-                                                                maxWidth: '100%',
-                                                                wordBreak: 'break-word',
-                                                                textAlign: 'center',
-                                                                lineHeight: '1.2',
-                                                            }}
-                                                        >
-                                                            {word}
-                                                        </span>
-                                                    );
-                                                })()
+                                                <ChallengeWord challenge={challenge} />
                                             )}
-                                            {config.challengeType === 'reading' && (
-                                                <div
-                                                    className={`absolute bottom-1 text-xs ${isReadingWrong ? 'text-red-400' : 'text-gray-400'}`}
-                                                >
-                                                    {spokenText || (isListening ? 'Listening...' : 'Mic Off')}
-                                                </div>
-                                            )}
-                                        </div>
-                                        {config.challengeType === 'math' && (
-                                            <div className="relative w-full flex justify-center">
-                                                <input
-                                                    ref={inputRef}
-                                                    type="text"
-                                                    inputMode="numeric"
-                                                    pattern="[0-9]*"
-                                                    value={mathInput}
-                                                    onChange={(e) => {
-                                                        const val = e.target.value.replace(/[^0-9-]/g, '');
-                                                        setMathInput(val);
-                                                        if (val === String(challenge?.answer)) {
-                                                            onMathSubmit(val);
-                                                            setMathInput('');
-                                                        } else if (val.length === String(challenge?.answer).length) {
-                                                            setIsWrong(true);
-                                                            playMismatch();
-                                                            onMathSubmit('WRONG');
-                                                            setTimeout(() => {
-                                                                setIsWrong(false);
-                                                                setMathInput('');
-                                                                setTimeout(() => inputRef.current?.focus(), 10);
-                                                            }, 500);
-                                                        }
-                                                    }}
-                                                    className="absolute inset-0 opacity-0 cursor-pointer"
-                                                    autoFocus
-                                                    maxLength={String(challenge?.answer).length}
-                                                    disabled={isWrong}
-                                                />
-                                                <div className={`flex gap-2 ${isWrong ? 'animate-shake' : ''}`}>
-                                                    {String(challenge?.answer)
-                                                        .split('')
-                                                        .map((char, i) => (
-                                                            <div
-                                                                key={i}
-                                                                className={`w-10 h-12 border-b-4 flex items-center justify-center text-2xl font-mono font-bold text-white bg-black/20 rounded-t ${isWrong ? 'border-red-500 bg-red-900/30' : i < mathInput.length ? 'border-green-500' : 'border-gray-600'}`}
-                                                            >
-                                                                {mathInput[i] || ''}
-                                                            </div>
-                                                        ))}
-                                                </div>
-                                            </div>
-                                        )}
+                                        </ChallengeBox>
                                         {config.challengeType === 'writing' && (
                                             <div className="relative w-full flex justify-center">
                                                 <input
@@ -868,23 +770,6 @@ const SkillCard = ({
                                                 </div>
                                             </div>
                                         )}
-                                        {config.challengeType === 'reading' && (
-                                            <button
-                                                onClick={onMicClick}
-                                                className={`w-full text-center p-2 rounded border-2 transition-colors flex items-center justify-center gap-2 ${isListening ? 'border-red-500 bg-red-900/20' : 'border-gray-600 hover:bg-white/10'}`}
-                                            >
-                                                {isListening ? (
-                                                    <Mic className="inline animate-pulse text-red-500" />
-                                                ) : (
-                                                    <>
-                                                        <Mic className="inline text-gray-500" />
-                                                        <span className="text-xs uppercase font-bold text-stone-400">
-                                                            Tap to Speak
-                                                        </span>
-                                                    </>
-                                                )}
-                                            </button>
-                                        )}
                                         {config.challengeType === 'cleaning' && (
                                             <button
                                                 onClick={() => setShowParentalModal(true)}
@@ -893,16 +778,6 @@ const SkillCard = ({
                                                 Complete!
                                             </button>
                                         )}
-                                        {config.challengeType !== 'cleaning' &&
-                                            config.challengeType !== 'writing' &&
-                                            config.challengeType !== 'math' && (
-                                                <button
-                                                    onClick={() => onMathSubmit(challenge?.answer)}
-                                                    className="mt-auto text-xs text-gray-500 underline hover:text-white self-center"
-                                                >
-                                                    Skip / Manual Success
-                                                </button>
-                                            )}
                                     </>
                                 )}
                             </div>
