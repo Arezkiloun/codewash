@@ -14,7 +14,7 @@ An arrow means "uses". Debt on a module spreads to every module above it.
 flowchart TD
     EXE["electron/main.cjs<br/>desktop window<br/>P-03"] --> MAIN["src/app/main.jsx"]
     CI[".github/workflows<br/>CI and Windows build<br/>C-22, P-06"] -. builds .-> EXE
-    MAIN --> APP["src/app/App.jsx<br/>battle, voice, carousel, menus<br/>C-01, C-04, C-06, C-17 to C-20, C-25"]
+    MAIN --> APP["src/app/App.jsx<br/>carousel, menus<br/>C-01, C-04, C-06, C-17"]
     APP --> GAMES["src/games/SkillCard.jsx<br/>the 6 mini-games<br/>C-09, C-10, C-12"]
     APP --> PHANTOM["src/games/PhantomEvent.jsx"]
     APP --> UI["src/ui/<br/>menus, drawers, modals, styles<br/>C-26, P-01, P-05, P-09, P-11"]
@@ -24,19 +24,22 @@ flowchart TD
     PROFILE --> DOMAIN
     PROFILE --> STORAGE["src/infra/storage.js<br/>localStorage"]
     PROFILE --> CLOCK
+    APP --> BATTLE["src/app/useBattle.js<br/>hearts, battle, answers"]
+    BATTLE --> DOMAIN
+    BATTLE --> SOUND
     PHANTOM --> STORAGE
     PHANTOM --> CLOCK["src/infra/clock.js<br/>time"]
     APP --> SOUND["src/infra/soundManager.js<br/>music and effects<br/>P-02"]
     GAMES -. "new Audio (C-10)" .-> ASSETS
     SOUND --> ASSETS["public/assets/<br/>images and sounds<br/>P-04"]
-    APP --> VOICE["browser speech recognition<br/>reading game, C-25"]
+    BATTLE --> VOICE["src/app/useVoice.js<br/>browser speech recognition, reading game"]
 ```
 
 What breaks for the player when a part fails:
 
 | Part                               | If it fails                                         | Entries                |
 | ---------------------------------- | --------------------------------------------------- | ---------------------- |
-| `src/app/App.jsx`                  | Every screen and every game                         | C-01, C-25             |
+| `src/app/App.jsx`                  | Every screen and every game                         | C-01                   |
 | `src/domain/`, `src/infra/storage` | A child loses progress or sees wrong maths          | C-03, C-13, C-16, C-20 |
 | `src/games/SkillCard.jsx`          | All six mini-games; adding a game means editing it  | C-09, C-12             |
 | Sound and `public/assets/`         | Slow start, 241 MB to ship, no sound                | P-02, P-04             |
@@ -56,7 +59,7 @@ Same risk: the cheapest first. Effort: S = hours, M = a day, L = several days.
 | --- | ------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------- | --------- | ------ | ----------- |
 | 1   | [C-22](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/6)  | P1       | Repository settings                                    | Merge gates are not enforced: no branch protection (no admin rights)                          | H × H = 9 | S      | In progress |
 | 2   | [P-04](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/7)  | P1       | `public/assets/`                                       | 241 MB of uncompressed assets, 200 MB of them in 121 WAV files, all shipped in the exe        | H × H = 9 | M      | Open        |
-| 3   | [C-01](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/8)  | P1       | `src/app/App.jsx`                                      | God component: battle, voice, carousel and menus in one 1,130-line file                       | H × H = 9 | L      | In progress |
+| 3   | [C-01](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/8)  | P1       | `src/app/App.jsx`                                      | God component: carousel and menus in one 770-line file                                        | H × H = 9 | L      | In progress |
 | 4   | [C-09](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/10) | P1       | `src/games/SkillCard.jsx`                              | Six mini-games in one component (one function of complexity 107). A new game means editing it | H × H = 9 | L      | Open        |
 | 5   | [C-03](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/11) | P1       | `src/domain/profileSave.js`                            | Saves have no format version: the next format change cannot be migrated safely                | H × M = 6 | M      | In progress |
 | 6   | [P-03](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/12) | P1       | `electron/main.cjs`                                    | No preload, no `contextBridge`, no CSP                                                        | H × M = 6 | M      | Open        |
@@ -76,25 +79,24 @@ Same risk: the cheapest first. Effort: S = hours, M = a day, L = several days.
 | 20  | [C-14](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/26) | P3       | `src/domain/gameUtils.js` (`calculateXPToLevel`)       | The `difficulty` parameter is ignored                                                         | L × H = 3 | S      | Open        |
 | 21  | [C-17](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/27) | P3       | `src/app/App.jsx` (icon buttons)                       | Menu, settings and fullscreen buttons have no accessible name                                 | L × H = 3 | S      | Open        |
 | 22  | [C-13](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/28) | P3       | `src/domain/gameUtils.js` (`generateMathProblem`)      | A subtraction can show `0 - 1`, below zero for a child                                        | M × L = 2 | S      | Open        |
-| 23  | [C-20](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/29) | P3       | `src/app/App.jsx` (`handleReset`)                      | Reset writes the storage by hand then reloads the page: untestable                            | M × L = 2 | S      | Open        |
+| 23  | [C-20](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/29) | P3       | `src/app/useProfile.js` (`resetProfile`)               | Reset writes the storage by hand then reloads the page: untestable                            | M × L = 2 | S      | Open        |
 | 24  | [C-10](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/30) | P3       | `src/games/SkillCard.jsx`                              | `new Audio` created directly instead of using the sound manager                               | L × M = 2 | S      | Open        |
 | 25  | [C-16](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/31) | P3       | `src/domain/achievementUtils.js`                       | Login days are UTC days: playing at 00:30 in France counts for yesterday                      | L × M = 2 | S      | Open        |
-| 26  | [C-18](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/32) | P3       | `src/app/App.jsx` (level restore)                      | After a death, the restored level adds up with the next level ups (4 back to 7)               | L × M = 2 | S      | Open        |
-| 27  | [C-25](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/33) | P3       | `src/app/App.jsx` (`startVoiceListener`)               | The microphone never restarts by itself during a reading battle                               | L × M = 2 | S      | Open        |
-| 28  | [C-26](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/34) | P3       | `src/ui/drawers/MenuDrawer.jsx`, `CosmeticsDrawer.jsx` | Functions of complexity 27 and 21, duplicated blocks between the two drawers                  | L × M = 2 | M      | Open        |
-| 29  | [C-19](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/35) | P3       | `src/app/App.jsx` (`handleParentVerified`)             | Forces a re-render with `setTimeout`                                                          | L × L = 1 | S      | Open        |
-| 30  | [P-08](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/36) | P3       | `src/ui/common/MobWithAura.jsx`                        | Complexity 11 (threshold 10)                                                                  | L × L = 1 | S      | Open        |
-| 31  | [P-12](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/37) | P3       | `package.json` (`overrides`)                           | `vite` is replaced by a preview build, `rolldown-vite@7.2.5`                                  | L × L = 1 | S      | Open        |
+| 26  | [C-18](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/32) | P3       | `src/domain/combat.js` (`resolveHit`)                  | After a death, the restored level adds up with the next level ups (4 back to 7)               | L × M = 2 | S      | Open        |
+| 27  | [C-26](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/34) | P3       | `src/ui/drawers/MenuDrawer.jsx`, `CosmeticsDrawer.jsx` | Functions of complexity 27 and 21, duplicated blocks between the two drawers                  | L × M = 2 | M      | Open        |
+| 28  | [C-19](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/35) | P3       | `src/app/useProfile.js` (`verifyParent`)               | Forces a re-render with `setTimeout`                                                          | L × L = 1 | S      | Open        |
+| 29  | [P-08](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/36) | P3       | `src/ui/common/MobWithAura.jsx`                        | Complexity 11 (threshold 10)                                                                  | L × L = 1 | S      | Open        |
+| 30  | [P-12](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/37) | P3       | `package.json` (`overrides`)                           | `vite` is replaced by a preview build, `rolldown-vite@7.2.5`                                  | L × L = 1 | S      | Open        |
 
 Accepted, not fixed: C-15 (level 0 gives odd results, unreachable since levels start at 1), C-21 (Minecraft names, the Themes mission was not chosen).
 
 ## 3. Risk matrix
 
-| Impact ↓ / Likelihood → | Low              | Medium                       | High                                     |
-| ----------------------- | ---------------- | ---------------------------- | ---------------------------------------- |
-| **High**                |                  | C-03, P-03                   | C-01, C-09, C-22, P-04                   |
-| **Medium**              | C-13, C-20       | C-07, P-05, P-07             | C-04, C-06, C-08, P-02, P-09, P-10, P-11 |
-| **Low**                 | C-19, P-08, P-12 | C-10, C-16, C-18, C-25, C-26 | C-12, C-14, C-17, P-01, P-06             |
+| Impact ↓ / Likelihood → | Low              | Medium                 | High                                     |
+| ----------------------- | ---------------- | ---------------------- | ---------------------------------------- |
+| **High**                |                  | C-03, P-03             | C-01, C-09, C-22, P-04                   |
+| **Medium**              | C-13, C-20       | C-07, P-05, P-07       | C-04, C-06, C-08, P-02, P-09, P-10, P-11 |
+| **Low**                 | C-19, P-08, P-12 | C-10, C-16, C-18, C-26 | C-12, C-14, C-17, P-01, P-06             |
 
 ## 4. Attack plan
 
@@ -113,15 +115,16 @@ Accepted, not fixed: C-15 (level 0 gives odd results, unreachable since levels s
 | [C-23](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/38) | With `npm run dev`, each kill and each death counted twice                                                             | Side effects out of the state updaters (`updateStats` in `App.jsx`)                                                                  | Strict mode test in `tests/characterization/App.combat.characterization.test.jsx`                                       | Kills counted for 1 kill: 2 → 1                                                     |
 | [C-24](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/39) | Reading game: a wrong word never healed the boss, a death cost no level                                                | The voice callback calls the latest handler through a ref                                                                            | `tests/characterization/App.reading.characterization.test.jsx`                                                          | Boss health after a wrong word: 48 → 60. Level after death: 5 → 4                   |
 | [C-05](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/9)  | Combat rules in a 370-line handler of `App`, testable only through the UI. Two answers in the same render counted once | `resolveHit`, `planHit` and `resolveWrongAnswer` in `src/domain/combat.js`. `App` plays the effects and starts from the latest state | `tests/unit/domain/combat.test.js`, same-render tests in `tests/characterization/App.reading.characterization.test.jsx` | Wrong-answer handler: 46 → 29 lines. Two quick words: 1 hit and 1 heart counted → 2 |
+| [C-25](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/33) | Reading game: the microphone never restarted by itself, and after it stopped the mic button could not start it again   | `useVoice` reads the current battle through a ref, and forgets a recognition that ended                                              | `tests/unit/app/useVoice.test.js`, restart test in `tests/characterization/App.reading.characterization.test.jsx`       | Restarts after the recognition stops during a battle: 0 → 1                         |
 
 Partly fixed (still in the priority order above):
 
-| ID                                                                                          | Done so far                                                                                                 | Before → after                                                                        |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [C-01](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/8)  | `App.jsx` lost its storage, save and combat rules. Profiles, saves and stats moved to the `useProfile` hook | 1,681 → 1,130 lines, complexity 286 → 155, worst function 31 → 16, `useState` 31 → 23 |
-| [C-03](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/11) | Save loading moved to `src/domain/profileSave.js` and validated                                             | Save parser: complexity 31 in `App` → pure module, 100% covered                       |
-| [C-04](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/13) | No more false save warnings on a fresh profile                                                              | Warnings at first start: 2 → 0                                                        |
-| [C-07](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/20) | `App` and `PhantomEvent` read the time through `src/infra/clock.js`                                         | Direct clock reads in `App.jsx`: 1 → 0                                                |
+| ID                                                                                          | Done so far                                                                                                                                                                               | Before → after                                                                     |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [C-01](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/8)  | `App.jsx` lost its storage, save and combat rules. Profiles, saves and stats moved to the `useProfile` hook, hearts, battles and answers to `useBattle`, speech recognition to `useVoice` | 1,681 → 770 lines, complexity 286 → 93, worst function 31 → 16, `useState` 31 → 13 |
+| [C-03](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/11) | Save loading moved to `src/domain/profileSave.js` and validated                                                                                                                           | Save parser: complexity 31 in `App` → pure module, 100% covered                    |
+| [C-04](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/13) | No more false save warnings on a fresh profile                                                                                                                                            | Warnings at first start: 2 → 0                                                     |
+| [C-07](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/20) | `App` and `PhantomEvent` read the time through `src/infra/clock.js`                                                                                                                       | Direct clock reads in `App.jsx`: 1 → 0                                             |
 
 ## 6. Measures
 
