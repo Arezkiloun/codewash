@@ -124,6 +124,7 @@ Partly fixed (still in the priority order above):
 | [C-07](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/20) | `App` and `PhantomEvent` read the time through `src/infra/clock.js`                                         | Direct clock reads in `App.jsx`: 1 → 0                                                |
 
 ## 6. Measures
+
 - Chargement (#43) : Finish médian 669 ms avant, 512 ms après (6 et 10 mesures, forte variance, Load non mesuré, DOMContentLoaded non comparé).
 
 | Measure                         | Baseline (tag `baseline`) | Now    | Tool                                    |
