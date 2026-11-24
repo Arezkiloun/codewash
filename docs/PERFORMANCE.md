@@ -9,3 +9,13 @@
 - Taille de l'exécutable : à mesurer (sur Windows, `npm run electron:build`)
 - Temps de démarrage : à mesurer
 - Temps par image pendant une bataille : à mesurer
+
+## Après (écran de chargement, #43, branche perf/P-43-loading)
+
+- JS : 366,26 ko (104,05 ko gzippé)
+- CSS : 61,96 ko (11,12 ko gzippé)
+- Temps de démarrage (Finish médian, Chrome, cache désactivé) : 669 ms avant, 512 ms après (6 et 10 mesures, forte variance)
+- Requêtes au démarrage : 24 avant, 25 après
+- Taille de l'exécutable : à mesurer
+- Temps par image pendant une bataille : à mesurer
+- Remarque : l'écran de chargement n'accélère pas forcément le téléchargement total. Son effet principal est de montrer la progression pendant l'attente.
