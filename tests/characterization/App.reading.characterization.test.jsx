@@ -69,15 +69,17 @@ describe('App reading battle', () => {
         expect(profile().stats).toMatchObject({ totalMobsDefeated: 1, battlesThisSession: 1 });
     });
 
-    it('does not restart listening when the recognition stops during the battle', () => {
+    // Fixed by C-25: the end callback used to read the battle of the render where listening started, which had none
+    it('listens again when the recognition stops by itself during the battle', () => {
         startReadingBattle();
         const first = recognition;
         act(() => {
             first.onend();
             vi.advanceTimersByTime(100);
         });
-        // suspected bug (C-25): the end callback reads the battle of the render where listening started, which had none
-        expect(recognition).toBe(first);
+        expect(recognition).not.toBe(first);
+        sayRight();
+        expect(reading().mobHealth).toBe(48);
     });
 
     // Fixed by C-24: the voice callback used to see no battle, so the boss kept its damage
