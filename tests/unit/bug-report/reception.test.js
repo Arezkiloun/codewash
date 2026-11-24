@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sendReport } from './sendReport';
+import { sendReport } from '../../../src/features/bug-report/sendReport';
 
 // Faux serveur : enregistre chaque requête et répond 2xx, comme un vrai endpoint.
 const fakeEndpoint = () => {
