@@ -71,21 +71,7 @@ export const getMobForSkill = (skillConfig, userSkill) => {
         return userSkill.currentMiniboss || getRandomMiniboss();
     }
 
-    // Combat skills (reading, math, writing, patterns) at hostile mob levels:
-    // Return stored mob to prevent random changes on re-render
-    const combatSkillMobs = {
-        reading: userSkill.readingMob,
-        math: userSkill.mathMob,
-        writing: userSkill.writingMob,
-        patterns: userSkill.patternMob,
-    };
-
-    if (skillConfig.id in combatSkillMobs) {
-        return combatSkillMobs[skillConfig.id] || getRandomMob(null);
-    }
-
-    // Fallback for any other skills
-    // Normal hostile mob
+    // Hostile mob levels: the card keeps its stored mob between renders
     const hostileMobKeys = Object.keys(HOSTILE_MOBS);
     const currentMobIsValid = userSkill.currentMob && hostileMobKeys.includes(userSkill.currentMob);
     return currentMobIsValid

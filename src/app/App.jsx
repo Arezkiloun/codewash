@@ -356,15 +356,7 @@ const App = () => {
             return userSkill.currentMinibossAura;
         }
 
-        // Combat skills have their own auras
-        const combatSkillAuras = {
-            reading: userSkill.readingMobAura,
-            math: userSkill.mathMobAura,
-            writing: userSkill.writingMobAura,
-            patterns: userSkill.patternMobAura,
-        };
-
-        return combatSkillAuras[skillConfig.id] || null;
+        return userSkill.currentMobAura || null;
     };
 
     return (
