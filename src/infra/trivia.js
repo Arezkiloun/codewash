@@ -37,19 +37,23 @@ const offlineQuestions = (level) => {
  * error code (no results, rate limit...) gives the offline questions instead.
  * @returns {Promise<{ questions: object[], source: 'api' | 'offline', error?: string }>}
  */
+// Questions of the API, or an error for anything but a successful, non-empty answer
+const fetchApiQuestions = async (level, fetchImpl, signal) => {
+    const url = `${API_URL}?amount=${QUESTIONS_PER_LOAD}&type=multiple&difficulty=${level}`;
+    const response = await fetchImpl(url, { signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    const hasQuestions = data.response_code === 0 && Array.isArray(data.results) && data.results.length > 0;
+    if (!hasQuestions) throw new Error(`Open Trivia DB code ${data.response_code}`);
+    return data.results.map(toQuestion);
+};
+
 export const loadTriviaQuestions = async ({ difficulty = 1, fetchImpl = fetch, timeout = TRIVIA_TIMEOUT } = {}) => {
     const level = triviaDifficulty(difficulty);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
     try {
-        const url = `${API_URL}?amount=${QUESTIONS_PER_LOAD}&type=multiple&difficulty=${level}`;
-        const response = await fetchImpl(url, { signal: controller.signal });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        if (data.response_code !== 0 || !Array.isArray(data.results) || data.results.length === 0) {
-            throw new Error(`Open Trivia DB code ${data.response_code}`);
-        }
-        return { questions: data.results.map(toQuestion), source: 'api' };
+        return { questions: await fetchApiQuestions(level, fetchImpl, controller.signal), source: 'api' };
     } catch (error) {
         const reason = error.name === 'AbortError' ? 'timeout' : error.message;
         console.warn('[Trivia] Playing offline:', reason);
