@@ -3,6 +3,7 @@ import { mathGame } from './math';
 import { memoryGame } from './memory';
 import { patternsGame } from './patterns';
 import { readingGame } from './reading';
+import { triviaGame } from './trivia';
 import { writingGame } from './writing';
 
 /**
@@ -13,7 +14,10 @@ import { writingGame } from './writing';
  *   (no side panel), `fixedDifficulty` (no difficulty buttons)
  */
 export const GAMES = Object.fromEntries(
-    [readingGame, mathGame, writingGame, cleaningGame, memoryGame, patternsGame].map((game) => [game.id, game]),
+    [readingGame, mathGame, writingGame, cleaningGame, memoryGame, patternsGame, triviaGame].map((game) => [
+        game.id,
+        game,
+    ]),
 );
 
 export const getGame = (challengeType) => GAMES[challengeType] || null;

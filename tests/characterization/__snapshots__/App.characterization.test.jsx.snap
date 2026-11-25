@@ -7,7 +7,7 @@ exports[`App persistence on boot > creates a fresh profile 1 when the storage is
   "currentProfile_v1": "1",
   "heroParentStatus_v1": "{"1":false,"2":false,"3":false}",
   "heroProfileNames_v1": "{"1":"Player 1","2":"Player 2","3":"Player 3"}",
-  "heroSkills_v23_p1": "{"skills":{"reading":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":null,"currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"},"math":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":null,"currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"},"writing":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":null,"currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"},"cleaning":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":null,"currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"},"memory":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":"Allay","currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"},"patterns":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":null,"currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"}},"theme":"minecraft","stats":{"phantomsCaught":0,"totalMobsDefeated":0,"totalBossesDefeated":0,"totalMinibossesDefeated":0,"totalDeaths":0,"uniqueMobsDefeated":[],"uniqueBossesDefeated":[],"uniqueMinibossesDefeated":[],"themeChanges":0,"borderChanges":0,"battlesThisSession":0,"loginDates":["2026-01-15"],"perfectMemoryGames":0,"achievementsUnlocked":[]}}",
+  "heroSkills_v23_p1": "{"skills":{"reading":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":null,"currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"},"math":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":null,"currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"},"writing":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":null,"currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"},"cleaning":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":null,"currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"},"memory":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":"Allay","currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"},"patterns":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":null,"currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"},"trivia":{"level":1,"xp":0,"currentMob":"Blaze","currentMobAura":"rainbow","difficulty":1,"earnedBadges":[],"mobHealth":60,"mobMaxHealth":60,"lostLevel":false,"recoveryDifficulty":null,"memoryMob":null,"currentMiniboss":"Creaking","currentBoss":"Ender Dragon","currentMinibossAura":"rainbow","currentBossAura":"rainbow"}},"theme":"minecraft","stats":{"phantomsCaught":0,"totalMobsDefeated":0,"totalBossesDefeated":0,"totalMinibossesDefeated":0,"totalDeaths":0,"uniqueMobsDefeated":[],"uniqueBossesDefeated":[],"uniqueMinibossesDefeated":[],"themeChanges":0,"borderChanges":0,"battlesThisSession":0,"loginDates":["2026-01-15"],"perfectMemoryGames":0,"achievementsUnlocked":[]}}",
 }
 `;
 
@@ -92,6 +92,23 @@ exports[`App persistence on boot > migrates the legacy heroSkills_v23 save of pr
       "difficulty": 2,
       "earnedBadges": [],
       "level": 3,
+      "lostLevel": false,
+      "memoryMob": null,
+      "mobHealth": 60,
+      "mobMaxHealth": 60,
+      "recoveryDifficulty": null,
+      "xp": 0,
+    },
+    "trivia": {
+      "currentBoss": "Ender Dragon",
+      "currentBossAura": "rainbow",
+      "currentMiniboss": "Creaking",
+      "currentMinibossAura": "rainbow",
+      "currentMob": "Blaze",
+      "currentMobAura": "rainbow",
+      "difficulty": 1,
+      "earnedBadges": [],
+      "level": 1,
       "lostLevel": false,
       "memoryMob": null,
       "mobHealth": 60,

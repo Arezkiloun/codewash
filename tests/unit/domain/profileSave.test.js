@@ -53,6 +53,7 @@ describe('profileSave', () => {
                 'cleaning',
                 'memory',
                 'patterns',
+                'trivia',
             ]);
         });
     });

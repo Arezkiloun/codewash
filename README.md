@@ -1,6 +1,9 @@
 # Level Up RPG (CodeWash)
 
-Educational game for children: six mini-games (reading, math, writing, cleaning, memory, patterns) wrapped in an RPG with levels, bosses, achievements, themes and several player profiles.
+Educational game for children: seven mini-games (reading, math, writing, cleaning, memory, patterns, trivia) wrapped in an RPG with levels, bosses, achievements, themes and several player profiles.
+
+The trivia game takes its questions from [Open Trivia DB](https://opentdb.com). Offline, or if the service does not answer within 5 seconds, it plays with a built-in set of questions.
+
 It is a React 19 + Vite web app, shipped on Windows as a portable Electron executable.
 
 This repository is the Code Wash Inc. cleanup of a vibe-coded prototype. The untouched version we received is tagged [`baseline`](../../tree/baseline).
