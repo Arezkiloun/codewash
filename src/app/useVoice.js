@@ -5,6 +5,12 @@ const MIN_SPOKEN_TEXT_LENGTH = 2;
 export const MIC_OFF_TEXT = 'Mic Off';
 // Delay before listening again after the recognition stopped by itself, to avoid rapid restarts
 export const RESTART_DELAY = 100;
+// Errors a restart cannot fix, with the text shown: listening stops until the player taps the mic again
+const BLOCKING_ERRORS = {
+    'not-allowed': 'Mic permission denied',
+    'service-not-allowed': 'Mic permission denied',
+    'audio-capture': 'Mic not available',
+};
 
 const normalize = (transcript) => transcript.toUpperCase().replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, '');
 
@@ -66,9 +72,10 @@ export const useVoice = ({ getChallenge, getBattle, onAnswer }) => {
         // Stopped by itself (silence, network): listen again while the same battle goes on
         recognition.onend = () => {
             console.log('[Speech Recognition] Ended');
-            setIsListening(false);
+            // Stopped on purpose, blocked by an error or replaced: a newer recognition keeps its state
             if (recognitionRef.current !== recognition) return;
             recognitionRef.current = null;
+            setIsListening(false);
             if (options.current.getBattle() !== targetId) {
                 setSpokenText(MIC_OFF_TEXT);
                 return;
@@ -82,10 +89,12 @@ export const useVoice = ({ getChallenge, getBattle, onAnswer }) => {
 
         recognition.onerror = (event) => {
             console.error('[Speech Recognition] Error:', event.error);
-            if (event.error === 'not-allowed') {
-                setSpokenText('Mic permission denied');
-                setIsListening(false);
-            }
+            const message = BLOCKING_ERRORS[event.error];
+            if (!message) return;
+            // Forgotten before the end callback, so it does not restart
+            if (recognitionRef.current === recognition) recognitionRef.current = null;
+            setSpokenText(message);
+            setIsListening(false);
         };
 
         recognition.onresult = (e) => {
