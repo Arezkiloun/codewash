@@ -25,3 +25,11 @@
 - Dossier `release/win-unpacked` : 600 Mo (non compressé, borne haute)
 - `resources/app.asar` : 274 Mo (code et assets, dont environ 200 Mo de WAV)
 - Mesure sans les mp3 non suivis. Le build portable échoue sous WSL (wine requis) : le dossier est produit quand même, mais l'exe n'a pas le patch d'icône ni d'intégrité.
+
+## Temps par image pendant une bataille
+
+- Bataille de maths, `npm run preview`, branche `fix/sound-paths`, 600 images par essai, pendant le jeu :
+  - essai 1 : intervalle moyen 16,6 ms, pire 17,2 ms
+  - essai 2 : intervalle moyen 16,7 ms, pire 33,4 ms
+- Retenu : 16,7 ms en moyenne, soit 60 images par seconde.
+- Deux essais hors jeu (sans bataille) ont donné 48,5 ms et 28,0 ms : exclus de la mesure, cause non identifiée.
