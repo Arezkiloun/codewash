@@ -1,4 +1,4 @@
-# ADR-004: Global styles as a plain stylesheet
+# P04. Global styles as a plain stylesheet
 
 ## Status
 

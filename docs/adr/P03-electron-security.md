@@ -1,4 +1,4 @@
-# ADR-003: Electron window security
+# P03. Electron window security
 
 ## Status
 
@@ -23,4 +23,4 @@ able to open arbitrary URLs, and the page must not reach Node or Electron APIs.
 - A future native feature needs an explicit method on the bridge, which keeps
   the surface small and reviewable.
 - The CSP adds `https://discord.com` to `connect-src` only if the bug report is
-  sent from the page (see ADR-001).
+  sent from the page (see P01).

@@ -1,4 +1,4 @@
-# ADR-002: Sound manager without global state
+# P02. Sound manager without global state
 
 ## Status
 
