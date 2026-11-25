@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { isReadingAnswer, isReadingMiss } from '../games/reading/answer';
+import { getSpeechLanguage } from '../i18n';
 
 export const MIC_OFF_TEXT = 'Mic Off';
 // Delay before listening again after the recognition stopped by itself, to avoid rapid restarts
@@ -59,7 +60,7 @@ export const useVoice = ({ getChallenge, getBattle, onAnswer }) => {
         console.log('[Speech Recognition] Initializing for skill:', targetId);
         const recognition = new window.webkitSpeechRecognition();
         recognitionRef.current = recognition;
-        recognition.lang = 'en-US';
+        recognition.lang = getSpeechLanguage();
         recognition.continuous = true;
 
         recognition.onstart = () => {

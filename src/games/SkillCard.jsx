@@ -7,6 +7,7 @@ import { BASE_ASSETS, HOSTILE_MOBS, CHEST_BLOCKS, BOSS_MOBS, MINIBOSS_MOBS, DIFF
 import { calculateXPToLevel } from '../domain/gameUtils';
 import { AURA_ADJECTIVES } from '../domain/mobDisplayUtils';
 import { getGame } from './registry';
+import { useT } from '../i18n';
 
 const PRESTIGE_LEVEL_THRESHOLD = 20;
 // How long the mob flashes when hit (ms)
@@ -37,6 +38,7 @@ const SkillCard = ({
 }) => {
     // Screen of the battle for the games of the registry, the others are drawn below
     const game = getGame(config.challengeType);
+    const { t, tData } = useT();
     const Game = game.Game;
     const [isHit, setIsHit] = useState(false);
     const [damageCount, setDamageCount] = useState(damageNumbers.length);
@@ -215,8 +217,8 @@ const SkillCard = ({
                 <div className="absolute inset-0 opacity-30 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
                 {!isBattling && (
                     <div className="absolute top-2 left-2 bg-black/50 px-2 py-1 rounded text-white border border-white/20 z-20">
-                        <div className="text-xs text-gray-400 uppercase">{skillName}</div>
-                        <div className="text-lg leading-none">{config.fantasyName}</div>
+                        <div className="text-xs text-gray-400 uppercase">{tData(skillName)}</div>
+                        <div className="text-lg leading-none">{tData(config.fantasyName)}</div>
                     </div>
                 )}
                 {!isBattling && (
@@ -278,7 +280,7 @@ const SkillCard = ({
             {(!isBattling || config.id !== 'memory') && (
                 <div className="bg-[#1a1a1a] p-2 border-t-4 border-b-4 border-black relative">
                     <div className="flex justify-between text-gray-400 text-xs mb-1 uppercase">
-                        <span>HP</span>
+                        <span>{t('card.hp')}</span>
                         <span>{hpPercent}%</span>
                     </div>
                     <div className="w-full h-6 bg-[#333] rounded-full overflow-hidden border-2 border-[#555] relative">
@@ -306,7 +308,7 @@ const SkillCard = ({
                             return (
                                 <div className="mt-2 bg-[#1a1a1a] p-2 rounded border border-[#333]">
                                     <div className="flex justify-between text-gray-400 text-xs mb-1 uppercase">
-                                        <span>XP</span>
+                                        <span>{t('card.xp')}</span>
                                         <span>
                                             {data.xp} / {xpToLevel}
                                         </span>
@@ -323,13 +325,13 @@ const SkillCard = ({
                     </div>
                 ) : (
                     <div className="flex-1 flex flex-col items-center justify-center">
-                        <p className="text-gray-400 text-center mb-4 px-2">{config.taskDescription}</p>
+                        <p className="text-gray-400 text-center mb-4 px-2">{tData(config.taskDescription)}</p>
                         <button
                             onClick={onStartBattle}
                             style={buttonStyle}
                             className={`w-full text-white text-3xl font-bold py-6 rounded-lg active:shadow-none active:translate-y-[6px] transition-all border-2 uppercase tracking-wider`}
                         >
-                            {config.actionName}
+                            {tData(config.actionName)}
                         </button>
                     </div>
                 )}
@@ -383,7 +385,7 @@ const SkillCard = ({
                                                         '2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000',
                                                 }}
                                             >
-                                                ⚔ BATTLE ⚔
+                                                {t('card.battle')}
                                             </div>
                                             {/* Decorative rivets */}
                                             <div className="absolute top-1 left-2 w-2 h-2 bg-amber-900 rounded-full border border-amber-950"></div>
@@ -395,7 +397,7 @@ const SkillCard = ({
                                             {/* Enemy Name */}
                                             <div className="bg-amber-900/20 border-2 border-amber-900/40 rounded p-1.5">
                                                 <div className="text-[8px] text-amber-900 uppercase font-bold tracking-wide">
-                                                    Target
+                                                    {t('card.target')}
                                                 </div>
                                                 <div className="text-stone-900 font-black text-sm leading-tight">
                                                     {displayMobNameWithAura}
@@ -406,15 +408,15 @@ const SkillCard = ({
                                             <div className="flex gap-1.5">
                                                 <div className="flex-1 bg-amber-900/20 border-2 border-amber-900/40 rounded p-1.5">
                                                     <div className="text-[8px] text-amber-900 uppercase font-bold">
-                                                        Skill
+                                                        {t('card.skill')}
                                                     </div>
                                                     <div className="text-stone-900 font-bold text-xs leading-tight">
-                                                        {skillName}
+                                                        {tData(skillName)}
                                                     </div>
                                                 </div>
                                                 <div className="flex-1 bg-amber-900/20 border-2 border-amber-900/40 rounded p-1.5">
                                                     <div className="text-[8px] text-amber-900 uppercase font-bold">
-                                                        Level
+                                                        {t('card.level')}
                                                     </div>
                                                     <div
                                                         className={`font-black text-base leading-tight ${levelTextColor}`}
@@ -431,10 +433,10 @@ const SkillCard = ({
                                             {/* Quest/Task */}
                                             <div className="bg-amber-900/20 border-2 border-amber-900/40 rounded p-1.5">
                                                 <div className="text-[8px] text-amber-900 uppercase font-bold mb-0.5">
-                                                    Quest
+                                                    {t('card.quest')}
                                                 </div>
                                                 <div className="text-stone-800 text-[10px] leading-snug italic font-medium">
-                                                    {config.taskDescription}
+                                                    {tData(config.taskDescription)}
                                                 </div>
                                             </div>
                                         </div>
@@ -442,7 +444,7 @@ const SkillCard = ({
                                         {/* Bottom stamp/seal effect */}
                                         <div className="bg-gradient-to-t from-amber-900 to-amber-800 p-1 border-t-4 border-amber-950">
                                             <div className="text-center text-yellow-200 text-[8px] font-bold uppercase tracking-widest">
-                                                {config.fantasyName}
+                                                {tData(config.fantasyName)}
                                             </div>
                                         </div>
                                     </div>
@@ -470,7 +472,7 @@ const SkillCard = ({
                     <div className="relative">
                         <SafeImage
                             src={DIFFICULTY_IMAGES[difficulty] || DIFFICULTY_IMAGES[1]}
-                            alt={`Difficulty ${difficulty}`}
+                            alt={t('card.difficulty', { params: { level: difficulty } })}
                             className="w-8 h-8 object-contain"
                         />
                         {/* Difficulty level number indicator in bottom-right corner */}

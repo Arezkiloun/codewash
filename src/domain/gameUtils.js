@@ -173,13 +173,14 @@ export const calculateXPToLevel = (difficulty, playerLevel) => {
 // ===== Reading Word Selection =====
 
 // Get a reading word based on difficulty level
-export const getReadingWord = (difficulty) => {
+// Word to read at a difficulty, from the words of a language (English by default)
+export const getReadingWord = (difficulty, { byLength = READING_WORDS, funny = FUNNY_LONG_WORDS } = {}) => {
     if (difficulty === 7) {
-        return random.pick(FUNNY_LONG_WORDS);
+        return random.pick(funny);
     }
     const config = DIFFICULTY_CONTENT.reading[difficulty] || DIFFICULTY_CONTENT.reading[1];
     const charLength = config.charLength || 3;
-    const words = READING_WORDS[charLength] || READING_WORDS[3];
+    const words = byLength[charLength] || byLength[3];
     return random.pick(words);
 };
 

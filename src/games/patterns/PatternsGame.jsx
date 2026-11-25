@@ -4,6 +4,7 @@ import { BASE_ASSETS, DIFFICULTY_CONTENT } from '../../data/gameData';
 import { random } from '../../infra/random';
 import { playAxolotlNote, playMatch, playMismatch } from '../sounds';
 import { getTempoDelays } from './tempo';
+import { useT } from '../../i18n';
 
 // Pause before the sequence plays, after a round is won, and before the damage counts (ms)
 const START_DELAY = 500;
@@ -26,6 +27,7 @@ const axolotlPosition = (index, count) => {
 // Patterns battle (Simon says): repeat the axolotls in the order they light up.
 // Each round won deals more damage; a wrong axolotl ends the game until Retry.
 const PatternsGame = ({ difficulty, onAnswer }) => {
+    const { t } = useT();
     const config = DIFFICULTY_CONTENT.patterns[difficulty] || DIFFICULTY_CONTENT.patterns[1];
     const colors = useMemo(() => {
         const all = Object.keys(BASE_ASSETS.axolotls);
@@ -106,9 +108,9 @@ const PatternsGame = ({ difficulty, onAnswer }) => {
     return (
         <div className="w-full flex flex-col items-center gap-1">
             <div className="text-white text-lg font-bold py-1">
-                Round: {completedRounds}{' '}
-                {isShowingSequence && <span className="text-yellow-400 animate-pulse">Watch!</span>}
-                {!isShowingSequence && isActive && <span className="text-green-400">Your turn!</span>}
+                {t('patterns.round', { params: { rounds: completedRounds } })}{' '}
+                {isShowingSequence && <span className="text-yellow-400 animate-pulse">{t('patterns.watch')}</span>}
+                {!isShowingSequence && isActive && <span className="text-green-400">{t('patterns.yourTurn')}</span>}
             </div>
             <div className="relative w-[240px] h-[240px]">
                 {colors.map((color, index) => (
@@ -132,13 +134,13 @@ const PatternsGame = ({ difficulty, onAnswer }) => {
             {!isActive && completedRounds > 0 && (
                 <div className="flex flex-col items-center gap-3">
                     <div className="text-red-400 text-lg font-bold animate-pulse">
-                        Game Over! Rounds: {completedRounds}
+                        {t('patterns.gameOver', { params: { rounds: completedRounds } })}
                     </div>
                     <button
                         onClick={restart}
                         className="bg-blue-600 hover:bg-blue-500 text-white text-xl font-bold py-3 px-6 rounded shadow-[0_4px_0_#1e40af] active:shadow-none active:translate-y-[4px] transition-all"
                     >
-                        Retry
+                        {t('patterns.retry')}
                     </button>
                 </div>
             )}

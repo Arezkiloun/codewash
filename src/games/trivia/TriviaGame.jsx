@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ChallengeBox } from '../ChallengeBox';
 import { playMismatch } from '../sounds';
 import { useTriviaQuestions } from './useTriviaQuestions';
+import { useT } from '../../i18n';
 
 // Time the chosen answer stays green or red before the next question (ms)
 const FEEDBACK_DELAY = 700;
@@ -14,13 +15,14 @@ const answerClass = (answer, picked, correct) => {
 
 // Trivia battle: pick the right answer among four. Questions come from Open Trivia DB, or offline.
 const TriviaGame = ({ difficulty, onAnswer }) => {
+    const { t } = useT();
     const { question, source, next } = useTriviaQuestions(difficulty);
     const [picked, setPicked] = useState(null);
 
     if (!question) {
         return (
             <ChallengeBox>
-                <span className="text-gray-300 text-xl animate-pulse">Loading questions...</span>
+                <span className="text-gray-300 text-xl animate-pulse">{t('trivia.loading')}</span>
             </ChallengeBox>
         );
     }
@@ -44,7 +46,7 @@ const TriviaGame = ({ difficulty, onAnswer }) => {
             <ChallengeBox>
                 <span className="text-white font-bold text-center px-2 leading-tight text-lg">{question.question}</span>
                 {source === 'offline' && (
-                    <span className="absolute bottom-1 text-xs text-gray-400">Offline questions</span>
+                    <span className="absolute bottom-1 text-xs text-gray-400">{t('trivia.offline')}</span>
                 )}
             </ChallengeBox>
             <div className="grid grid-cols-2 gap-2 w-full">
