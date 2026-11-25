@@ -19,3 +19,9 @@
 - Taille de l'exécutable : à mesurer
 - Temps par image pendant une bataille : à mesurer
 - Remarque : l'écran de chargement n'accélère pas forcément le téléchargement total. Son effet principal est de montrer la progression pendant l'attente.
+
+## Taille de l'exécutable Windows (main 44064e8)
+
+- Dossier `release/win-unpacked` : 600 Mo (non compressé, borne haute)
+- `resources/app.asar` : 274 Mo (code et assets, dont environ 200 Mo de WAV)
+- Mesure sans les mp3 non suivis. Le build portable échoue sous WSL (wine requis) : le dossier est produit quand même, mais l'exe n'a pas le patch d'icône ni d'intégrité.
