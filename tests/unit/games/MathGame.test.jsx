@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import MathGame from '@/games/math/MathGame';
 
-vi.mock('@/games/playMismatch', () => ({ playMismatch: vi.fn() }));
+vi.mock('@/games/sounds', () => ({ playMismatch: vi.fn() }));
 
 const challenge = (answer) => ({ type: 'math', question: `? = ${answer}`, answer });
 const type = (value) => fireEvent.change(screen.getByRole('textbox'), { target: { value } });
