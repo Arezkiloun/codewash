@@ -180,6 +180,40 @@ describe('useVoice', () => {
         expect(result.current.spokenText).toBe('Mic not available');
     });
 
+    it('stays off when the mic is refused during the battle', () => {
+        const { result } = setup();
+        act(() => result.current.startListening('reading'));
+        act(() => {
+            last().onerror({ error: 'not-allowed' });
+            last().onend();
+        });
+        act(() => vi.advanceTimersByTime(RESTART_DELAY * 3));
+        expect(instances).toHaveLength(1);
+        expect(result.current).toMatchObject({ isListening: false, spokenText: 'Mic permission denied' });
+    });
+
+    it('stays off when no microphone is found', () => {
+        const { result } = setup();
+        act(() => result.current.startListening('reading'));
+        act(() => {
+            last().onerror({ error: 'audio-capture' });
+            last().onend();
+        });
+        act(() => vi.advanceTimersByTime(RESTART_DELAY));
+        expect(instances).toHaveLength(1);
+        expect(result.current.spokenText).toBe('Mic not available');
+    });
+
+    it('keeps a new recognition listening when the old one ends late', () => {
+        const { result } = setup();
+        act(() => result.current.startListening('reading'));
+        const old = last();
+        act(() => result.current.stopListening());
+        act(() => result.current.startListening('reading'));
+        act(() => old.onend());
+        expect(result.current.isListening).toBe(true);
+    });
+
     it('says when the mic permission is denied, and ignores other errors', () => {
         const { result } = setup();
         act(() => result.current.startListening('reading'));
