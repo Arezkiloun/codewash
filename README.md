@@ -57,14 +57,21 @@ public/assets/   Images, sounds and theme assets, served as is
 src/app/         Entry point, root component, and its hooks: useProfile (profiles, saves, stats), useBattle (hearts, battles, answers), useVoice (speech recognition)
 src/games/       Mini-games: registry, one folder per game, SkillCard (the card around a game), phantom event
 src/domain/      Pure game rules: combat, saves, XP, challenges, achievements
-src/infra/       Access to the outside world: storage, clock, randomness, sound
+src/infra/       Access to the outside world: storage, clock, randomness, sound, trivia questions
 src/ui/          Menus, drawers, modals, profile card, shared widgets, styles
+src/i18n/        Languages: one file per language (texts and reading words), language menu
 src/data/        Game data: skills, mobs, themes, achievements, word lists
 tests/unit/      Unit tests of the domain and infra modules
 tests/characterization/  Tests that play the game through the UI and freeze its behavior
 docs/            Project documentation (see below)
 scripts/         Setup scripts
 ```
+
+## Languages
+
+The game is in English and French: the language button of the main menu switches every text, the words of the reading game and the language of the speech recognition. The choice is saved.
+
+To add a language, copy `src/i18n/fr.js` to `src/i18n/<code>.js`, translate its texts and reading words, then add one line to `LANGUAGES` in `src/i18n/index.js`. A missing text falls back to English, and `tests/unit/i18n/i18n.test.jsx` lists the texts a language still misses.
 
 ## Documentation
 
