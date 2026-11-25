@@ -7,7 +7,7 @@ const fakeEndpoint = () => {
     vi.stubGlobal(
         'fetch',
         vi.fn(async (url, options) => {
-            received.push({ url, body: JSON.parse(options.body) });
+            received.push({ url, form: options.body });
             return { ok: true, status: 200 };
         }),
     );
@@ -28,6 +28,6 @@ describe('bug report reception', () => {
         expect(result).toEqual({ ok: true });
         expect(received).toHaveLength(1);
         expect(received[0].url).toBe('https://reports.test/submit');
-        expect(received[0].body.description).toBe('Le son ne marche pas');
+        expect(JSON.parse(received[0].form.get('payload_json')).content).toContain('Le son ne marche pas');
     });
 });
