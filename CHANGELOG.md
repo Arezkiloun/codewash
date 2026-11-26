@@ -11,6 +11,7 @@ Pull requests open on 26/11/2026. When they are merged, move them to a new versi
 - Trivia mini-game on Open Trivia DB, with a 5 second timeout and 15 built-in questions offline (#90).
 - The game in English and French: language menu, French reading words and speech recognition (#91).
 - Trivia named in every theme; save format version with step-by-step migrations (C-03); `docs/ARCHITECTURE.md`, `docs/HOW_TO_ADD_A_GAME.md`, ADR C04, a README section for players and parents; this changelog and the final measures.
+- A CI check that every commit of a pull request follows Conventional Commits (#48).
 - Platform zone: preload bridge and CSP (#80), Platform ADRs (#81), local VT323 font (#82), loading screen (#83), loading measures (#86), build guide (#75), bug report sent to Discord (#89).
 
 ### Changed
