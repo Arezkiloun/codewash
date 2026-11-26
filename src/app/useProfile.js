@@ -113,10 +113,6 @@ export const useProfile = () => {
         if (!verified || profileId !== currentProfile) return;
 
         setSkills(withParentPrivileges);
-        // Force a re-render to ensure UI immediately reflects the new levels
-        setTimeout(() => {
-            setSkills((current) => ({ ...current }));
-        }, 0);
     };
 
     // Erases the loaded profile (save, name, parent status) and restarts the game
