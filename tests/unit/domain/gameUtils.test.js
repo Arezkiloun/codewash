@@ -381,15 +381,23 @@ describe('gameUtils', () => {
             expect(problem.answer).toBe('6');
         });
 
-        it('produces negative result when a is 0 in subtraction', () => {
-            // Current behavior, suspected bug: when a = 0, b = floor(random * 0) + 1 = 1, resulting in 0 - 1 = -1 despite "// Ensure positive result"
+        // C-13: a child never gets a result below zero
+        it('subtracts 0 from 0 instead of 1 when a is 0', () => {
             vi.spyOn(Math, 'random')
                 .mockReturnValueOnce(0.9) // op: '-'
                 .mockReturnValueOnce(0) // a: 0
-                .mockReturnValueOnce(0); // b: floor(0 * 0) + 1 = 1
+                .mockReturnValueOnce(0.99); // b: between 0 and 0
             const problem = generateMathProblem(3);
-            expect(problem.question).toBe('0 - 1 = ?');
-            expect(problem.answer).toBe('-1');
+            expect(problem.question).toBe('0 - 0 = ?');
+            expect(problem.answer).toBe('0');
+        });
+
+        it('never gives a negative subtraction', () => {
+            [0, 0.2, 0.5, 0.99].forEach((value) => {
+                vi.spyOn(Math, 'random').mockReturnValueOnce(0.9).mockReturnValue(value);
+                expect(Number(generateMathProblem(3).answer)).toBeGreaterThanOrEqual(0);
+                vi.restoreAllMocks();
+            });
         });
 
         it('generates multiplication problem for difficulty 4', () => {
