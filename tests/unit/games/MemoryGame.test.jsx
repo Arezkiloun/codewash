@@ -49,16 +49,32 @@ describe('MemoryGame', () => {
         act(() => fireEvent.click(cards()[index]));
     };
 
-    it('wins once every pair is found', () => {
-        const onAnswer = vi.fn();
-        render(<MemoryGame difficulty={1} themeData={themeData} onAnswer={onAnswer} />);
+    const findEveryPair = () =>
         pairsOf(deck).forEach(([a, b]) => {
             flip(a);
             flip(b);
             act(() => vi.advanceTimersByTime(300));
         });
+
+    it('wins perfectly when every pair is found without a miss', () => {
+        const onAnswer = vi.fn();
+        render(<MemoryGame difficulty={1} themeData={themeData} onAnswer={onAnswer} />);
+        findEveryPair();
         expect(playMatch).toHaveBeenCalledTimes(3);
         act(() => vi.advanceTimersByTime(500));
+        expect(onAnswer).toHaveBeenCalledWith('PERFECT');
+    });
+
+    it('wins without perfect after a missed pair', () => {
+        const onAnswer = vi.fn();
+        render(<MemoryGame difficulty={1} themeData={themeData} onAnswer={onAnswer} />);
+        const [[a], [b]] = pairsOf(deck);
+        flip(a);
+        flip(b);
+        act(() => vi.advanceTimersByTime(300 + 500));
+        findEveryPair();
+        act(() => vi.advanceTimersByTime(500));
+        expect(onAnswer).toHaveBeenCalledTimes(1);
         expect(onAnswer).toHaveBeenCalledWith('WIN');
     });
 

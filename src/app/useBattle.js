@@ -181,8 +181,14 @@ export const useBattle = ({ skills, setSkills, updateStats, startBGM, showLoot }
     };
 
     const handleSuccessHit = (skillId, isWrong) => {
-        if (isWrong === 'WRONG') handleWrongAnswer();
-        else handleRightAnswer(skillId);
+        if (isWrong === 'WRONG') {
+            handleWrongAnswer();
+            return;
+        }
+        if (isWrong === 'PERFECT') {
+            updateStats((prevStats) => ({ ...prevStats, perfectMemoryGames: (prevStats.perfectMemoryGames || 0) + 1 }));
+        }
+        handleRightAnswer(skillId);
     };
 
     const startBattle = (id) => {

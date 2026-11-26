@@ -167,6 +167,22 @@ describe('useBattle', () => {
         expect(result.current.damageNumbers).toHaveLength(0);
     });
 
+    it('counts a perfect memory game for the Perfectionist achievement', () => {
+        const { result, updateStats } = setup();
+        act(() => result.current.startBattle('memory'));
+        answer(result, 'memory', 'PERFECT');
+        const [change] = updateStats.mock.calls[0];
+        expect(change({ perfectMemoryGames: 0 }).perfectMemoryGames).toBe(1);
+        expect(result.current.battlingSkillId).toBeNull();
+    });
+
+    it('does not count a memory game won with a miss as perfect', () => {
+        const { result, updateStats } = setup();
+        act(() => result.current.startBattle('memory'));
+        answer(result, 'memory', 'WIN');
+        updateStats.mock.calls.forEach(([change]) => expect(change({}).perfectMemoryGames).toBeUndefined());
+    });
+
     it('takes a heart on a wrong answer', () => {
         const { result } = setup();
         act(() => result.current.startBattle('math'));
