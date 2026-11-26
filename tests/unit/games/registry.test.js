@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GAMES, getGame } from '@/games/registry';
 import { getReadingWord } from '@/domain/gameUtils';
+import { SKILL_DATA, THEME_CONFIG } from '@/data/gameData';
 
 describe('games registry', () => {
     beforeEach(() => vi.spyOn(Math, 'random').mockReturnValue(0));
@@ -16,6 +17,13 @@ describe('games registry', () => {
         Object.values(GAMES).forEach((game) => {
             expect(typeof game.Game).toBe('function');
             expect(game.createChallenge(1)).toEqual(expect.objectContaining({ question: expect.any(String) }));
+        });
+    });
+
+    it('gives every skill a game and a name in every theme', () => {
+        SKILL_DATA.forEach((skill) => {
+            expect(getGame(skill.challengeType)).not.toBeNull();
+            Object.values(THEME_CONFIG).forEach((theme) => expect(theme.skills[skill.id]?.name).toBeTruthy());
         });
     });
 
