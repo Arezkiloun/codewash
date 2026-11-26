@@ -12,6 +12,7 @@ import {
     readTheme,
     summarizeLevels,
 } from '../domain/profileSave';
+import { recordLoginDate } from '../domain/achievementUtils';
 import { calculateMobHealth } from '../domain/gameUtils';
 
 const DEFAULT_NAMES = { 1: 'Player 1', 2: 'Player 2', 3: 'Player 3' };
@@ -81,9 +82,9 @@ export const useProfile = () => {
         if (loginTrackedRef.current) return;
         loginTrackedRef.current = true;
 
-        const today = clock.today(); // YYYY-MM-DD
+        const today = clock.today(); // Local day, YYYY-MM-DD
         if (!(stats.loginDates || []).includes(today)) {
-            setStats((prev) => ({ ...prev, loginDates: [...(prev.loginDates || []), today] }));
+            setStats((prev) => ({ ...prev, loginDates: recordLoginDate(prev.loginDates || [], today) }));
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []); // Once on start, guarded by loginTrackedRef

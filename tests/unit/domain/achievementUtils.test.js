@@ -269,39 +269,25 @@ describe('achievementUtils', () => {
     });
 
     describe('recordLoginDate', () => {
-        it('adds today date when array is empty', () => {
-            vi.useFakeTimers();
-            vi.setSystemTime(new Date('2026-01-15T10:00:00Z'));
-
-            const result = recordLoginDate([]);
-            expect(result).toEqual(['2026-01-15']);
+        it('adds the given day when array is empty', () => {
+            expect(recordLoginDate([], '2026-01-15')).toEqual(['2026-01-15']);
         });
 
-        it('returns the same array reference if today is already recorded', () => {
-            vi.useFakeTimers();
-            vi.setSystemTime(new Date('2026-01-15T10:00:00Z'));
-
+        it('returns the same array reference if the day is already recorded', () => {
             const dates = ['2026-01-15'];
-            const result = recordLoginDate(dates);
-            expect(result).toBe(dates);
+            expect(recordLoginDate(dates, '2026-01-15')).toBe(dates);
         });
 
-        it('appends today date when other dates are already present', () => {
-            vi.useFakeTimers();
-            vi.setSystemTime(new Date('2026-01-15T10:00:00Z'));
-
-            const result = recordLoginDate(['2026-01-13', '2026-01-14']);
+        it('appends the day when other dates are already present', () => {
+            const result = recordLoginDate(['2026-01-13', '2026-01-14'], '2026-01-15');
             expect(result).toEqual(['2026-01-13', '2026-01-14', '2026-01-15']);
         });
 
-        it('records UTC date instead of local timezone date', () => {
-            // Current behavior, suspected bug: recordLoginDate uses toISOString() which produces UTC calendar date rather than local calendar date
+        // C-07: the day comes from the clock, the function no longer reads the time
+        it('does not read the time itself', () => {
             vi.useFakeTimers();
-            // 2026-01-15 23:30 in UTC-5 is 2026-01-16 04:30 in UTC
-            vi.setSystemTime(new Date('2026-01-15T23:30:00-05:00'));
-
-            const result = recordLoginDate([]);
-            expect(result).toEqual(['2026-01-16']);
+            vi.setSystemTime(new Date('2030-06-01T10:00:00Z'));
+            expect(recordLoginDate([], '2026-01-15')).toEqual(['2026-01-15']);
         });
     });
 
