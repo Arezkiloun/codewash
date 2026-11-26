@@ -11,12 +11,57 @@ export const DEFAULT_THEME = 'minecraft';
 // Skills that do not use the boss and miniboss encounter cycle
 const NO_ENCOUNTER_SKILLS = ['cleaning', 'memory'];
 
-// Saves before C-08 kept the mob and aura of a card in fields named after its game
+// Format of a profile save, written in its `version` field (C-03).
+// 1 (saves without a version): skills at the root in the oldest saves, then under `skills`; the card mob in fields
+//   named after the game (`readingMob`...).
+// 2: `{ version, skills, theme, stats }`, one mob field per card (`currentMob`, `currentMobAura`, C-08).
+export const SAVE_VERSION = 2;
+
+const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// Version 1 kept the mob and aura of a card in fields named after its game
 const LEGACY_CARD_MOB_FIELDS = {
     reading: { mob: 'readingMob', aura: 'readingMobAura' },
     math: { mob: 'mathMob', aura: 'mathMobAura' },
     writing: { mob: 'writingMob', aura: 'writingMobAura' },
     patterns: { mob: 'patternMob', aura: 'patternMobAura' },
+};
+
+// The card keeps the mob and aura it showed under the old field names
+const moveCardMob = (skillId, skill) => {
+    if (!isRecord(skill)) return skill;
+    const next = { ...skill };
+    const legacy = LEGACY_CARD_MOB_FIELDS[skillId];
+    if (legacy && next[legacy.mob]) next.currentMob = next[legacy.mob];
+    if (legacy && next[legacy.aura]) next.currentMobAura = next[legacy.aura];
+    Object.values(LEGACY_CARD_MOB_FIELDS).forEach(({ mob, aura }) => {
+        delete next[mob];
+        delete next[aura];
+    });
+    return next;
+};
+
+// Version 1 → 2: skills under `skills`, one mob field per card
+const toVersion2 = (save) => {
+    // eslint-disable-next-line no-unused-vars -- `version` and `skills` are rebuilt below
+    const { version, skills, theme, stats, ...rootSkills } = save;
+    const saved = isRecord(skills) ? skills : rootSkills;
+    const migrated = Object.fromEntries(Object.entries(saved).map(([id, skill]) => [id, moveCardMob(id, skill)]));
+    return { version: 2, skills: migrated, theme, stats };
+};
+
+// Migration from each version to the next one
+const MIGRATIONS = { 1: toVersion2 };
+
+const versionOf = (save) => (Number.isInteger(save.version) && save.version >= 1 ? save.version : 1);
+
+// Brings a parsed save to SAVE_VERSION, one version at a time. A save of a newer version is read as it is.
+export const migrateSave = (save) => {
+    let migrated = save;
+    for (let version = versionOf(save); version < SAVE_VERSION; version += 1) {
+        migrated = MIGRATIONS[version](migrated);
+    }
+    return migrated;
 };
 
 export const createInitialSkill = (skillId) => {
@@ -61,14 +106,6 @@ export const upgradeSkill = (skillId, skill) => {
     if (skill.recoveryDifficulty === undefined) skill.recoveryDifficulty = null;
     if (skillId === 'memory' && !skill.memoryMob) skill.memoryMob = getRandomFriendlyMob();
 
-    // The card keeps the mob and aura it showed under the old field names
-    const legacy = LEGACY_CARD_MOB_FIELDS[skillId];
-    if (legacy && skill[legacy.mob]) skill.currentMob = skill[legacy.mob];
-    if (legacy && skill[legacy.aura]) skill.currentMobAura = skill[legacy.aura];
-    Object.values(LEGACY_CARD_MOB_FIELDS).forEach(({ mob, aura }) => {
-        delete skill[mob];
-        delete skill[aura];
-    });
     if (!skill.currentMob) skill.currentMob = getRandomMob(null);
     if (!skill.currentMobAura) skill.currentMobAura = getRandomAura();
 
@@ -80,8 +117,6 @@ export const upgradeSkill = (skillId, skill) => {
     }
     return skill;
 };
-
-const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const MAX_DIFFICULTY = 7;
 
@@ -95,8 +130,7 @@ export const sanitizeSkill = (skill) => {
     return skill;
 };
 
-// Skills of a profile. Old saves store the skills at the root, newer ones under `skills`.
-// Entries that are not objects are ignored, invalid numbers are reset.
+// Skills of a profile, from a save of any version. Entries that are not objects are ignored, invalid numbers are reset.
 export const readSkills = (raw) => {
     const skills = createInitialSkills();
     try {
@@ -106,7 +140,7 @@ export const readSkills = (raw) => {
                 console.warn('Ignored a saved profile that is not an object:', parsed);
                 return skills;
             }
-            const data = isRecord(parsed.skills) ? parsed.skills : parsed;
+            const data = migrateSave(parsed).skills;
             Object.keys(data).forEach((key) => {
                 if (!isRecord(data[key])) return;
                 skills[key] = sanitizeSkill(upgradeSkill(key, { ...skills[key], ...data[key] }));
@@ -156,9 +190,8 @@ export const summarizeLevels = (skills) => {
 export const readProfileSummary = (raw) => {
     if (!raw) return null;
     try {
-        const data = JSON.parse(raw);
-        const skills = data.skills || data;
-        return { ...summarizeLevels(skills), skills, theme: data.theme || DEFAULT_THEME };
+        const { skills, theme } = migrateSave(JSON.parse(raw));
+        return { ...summarizeLevels(skills), skills, theme: theme || DEFAULT_THEME };
     } catch (e) {
         console.warn('Failed to parse profile stats:', e);
         return null;

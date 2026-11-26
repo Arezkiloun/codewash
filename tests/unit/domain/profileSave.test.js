@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     DEFAULT_THEME,
+    SAVE_VERSION,
     createInitialSkill,
     createInitialSkills,
+    migrateSave,
     readProfileSummary,
     readSkills,
     readStats,
@@ -100,25 +102,63 @@ describe('profileSave', () => {
             expect(upgradeSkill('memory', { ...saved })).toEqual(saved);
         });
 
-        // C-08: the card shows the same mob after the update
-        it('moves the card mob of an old save to the one field per card', () => {
-            const skill = upgradeSkill('reading', {
-                currentMob: 'Zombie',
-                readingMob: 'Creeper',
-                readingMobAura: 'lava',
-                mathMob: null,
-                mathMobAura: null,
-                patternMob: null,
-            });
-            expect(skill).toMatchObject({ currentMob: 'Creeper', currentMobAura: 'lava' });
-            ['readingMob', 'readingMobAura', 'mathMob', 'mathMobAura', 'patternMob'].forEach((field) =>
-                expect(skill).not.toHaveProperty(field),
-            );
-        });
-
         it('adds no encounter mobs to cleaning and memory', () => {
             expect(upgradeSkill('cleaning', {}).currentBoss).toBeUndefined();
             expect(upgradeSkill('memory', {}).memoryMob).toEqual(expect.any(String));
+        });
+    });
+
+    // C-03: every save is brought to the current format before it is read
+    describe('migrateSave', () => {
+        const legacyReading = {
+            level: 5,
+            currentMob: 'Zombie',
+            readingMob: 'Creeper',
+            readingMobAura: 'lava',
+            mathMob: null,
+            mathMobAura: null,
+            patternMob: null,
+        };
+
+        it('writes the current version, 2', () => {
+            expect(SAVE_VERSION).toBe(2);
+        });
+
+        // C-08: the card shows the same mob after the update
+        it('moves the card mob of a version 1 save to the one field per card', () => {
+            const save = migrateSave({ skills: { reading: legacyReading }, theme: 'spy', stats: { totalDeaths: 1 } });
+            expect(save).toMatchObject({ version: 2, theme: 'spy', stats: { totalDeaths: 1 } });
+            expect(save.skills.reading).toEqual({ level: 5, currentMob: 'Creeper', currentMobAura: 'lava' });
+        });
+
+        it('moves the skills of the oldest saves from the root to `skills`', () => {
+            expect(migrateSave({ writing: { level: 6 }, math: 'oops' })).toEqual({
+                version: 2,
+                skills: { writing: { level: 6 }, math: 'oops' },
+                theme: undefined,
+                stats: undefined,
+            });
+        });
+
+        it('leaves a save of the current version as it is', () => {
+            const save = { version: 2, skills: { reading: { level: 3, readingMob: 'Creeper' } }, theme: 'spy' };
+            expect(migrateSave(save)).toBe(save);
+        });
+
+        it('reads a save of a newer version as it is', () => {
+            const save = { version: 3, skills: { math: { level: 9 } } };
+            expect(migrateSave(save)).toBe(save);
+            expect(readSkills(JSON.stringify(save)).math.level).toBe(9);
+        });
+
+        it('treats an invalid version as version 1', () => {
+            expect(migrateSave({ version: 'x', reading: { level: 2 } }).skills.reading.level).toBe(2);
+        });
+
+        it('keeps the card mob of a version 1 save when its skills are read', () => {
+            const skills = readSkills(JSON.stringify({ skills: { reading: legacyReading } }));
+            expect(skills.reading).toMatchObject({ level: 5, currentMob: 'Creeper', currentMobAura: 'lava' });
+            expect(skills.reading).not.toHaveProperty('readingMob');
         });
     });
 

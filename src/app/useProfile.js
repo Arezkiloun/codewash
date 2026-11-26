@@ -4,7 +4,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { storage, STORAGE_KEYS } from '../infra/storage';
 import { clock } from '../infra/clock';
-import { readProfileSummary, readSkills, readStats, readTheme, summarizeLevels } from '../domain/profileSave';
+import {
+    SAVE_VERSION,
+    readProfileSummary,
+    readSkills,
+    readStats,
+    readTheme,
+    summarizeLevels,
+} from '../domain/profileSave';
 import { calculateMobHealth } from '../domain/gameUtils';
 
 const DEFAULT_NAMES = { 1: 'Player 1', 2: 'Player 2', 3: 'Player 3' };
@@ -58,7 +65,7 @@ export const useProfile = () => {
     const loginTrackedRef = useRef(false); // Today's login is recorded once per start
 
     useEffect(() => {
-        const dataToSave = { skills, theme: activeTheme, stats };
+        const dataToSave = { version: SAVE_VERSION, skills, theme: activeTheme, stats };
         storage.set(STORAGE_KEYS.profileSave(currentProfile), JSON.stringify(dataToSave));
         storage.set(STORAGE_KEYS.currentProfile, currentProfile);
         storage.set(STORAGE_KEYS.profileNames, JSON.stringify(profileNames));
