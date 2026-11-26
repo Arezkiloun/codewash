@@ -380,6 +380,7 @@ const App = () => {
                     playClick();
                 }}
                 className="absolute z-40 bg-stone-800/90 text-white p-3 rounded-lg border-2 border-stone-600 hover:bg-stone-700 transition-all shadow-lg"
+                aria-label={t('app.settings')}
                 style={{ top: '24px', left: '24px' }}
             >
                 <Settings size={48} className="text-slate-400" />
@@ -392,6 +393,7 @@ const App = () => {
                     playClick();
                 }}
                 className="absolute z-40 bg-stone-800/90 text-white p-3 rounded-lg border-2 border-stone-600 hover:bg-stone-700 transition-all shadow-lg"
+                aria-label={t('app.cosmetics')}
                 style={{ top: '24px', left: 'calc(24px + 76px + 12px)' }}
             >
                 <Sparkles size={48} className="text-purple-400" />
@@ -480,6 +482,7 @@ const App = () => {
                     playClick();
                 }}
                 className="absolute z-40 bg-stone-800/90 text-white p-3 rounded-lg border-2 border-stone-600 hover:bg-stone-700 transition-all shadow-lg"
+                aria-label={t('app.menu')}
                 style={{ top: '24px', right: '24px' }}
             >
                 <Menu size={48} />
@@ -507,6 +510,7 @@ const App = () => {
                     playClick();
                 }}
                 className="absolute z-40 bg-stone-800/90 text-white p-3 rounded-lg border-2 border-stone-600 hover:bg-stone-700 transition-all shadow-lg"
+                aria-label={t('app.bugReport')}
                 style={{ bottom: '24px', right: '24px' }}
             >
                 <Bug size={48} className="text-red-400" />
@@ -550,6 +554,7 @@ const App = () => {
                         setSelectedIndex((p) => p - 1);
                         playActionCardLeft();
                     }}
+                    aria-label={t('app.previous')}
                     className="flex absolute left-0 z-30 items-center justify-center h-full"
                     style={{
                         background: 'linear-gradient(to right, rgba(100, 100, 100, 0.6), transparent)',
@@ -580,6 +585,7 @@ const App = () => {
                         setSelectedIndex((p) => p + 1);
                         playActionCardRight();
                     }}
+                    aria-label={t('app.next')}
                     className="flex absolute right-0 z-30 items-center justify-center h-full"
                     style={{
                         background: 'linear-gradient(to left, rgba(100, 100, 100, 0.6), transparent)',

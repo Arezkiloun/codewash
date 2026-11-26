@@ -37,6 +37,23 @@ describe('App language', () => {
         vi.restoreAllMocks();
     });
 
+    // C-17: every icon button has a name a screen reader can say, in the chosen language
+    it('names every icon button of the main screen', () => {
+        render(<App />);
+        const names = [
+            'Settings',
+            'Cosmetics',
+            'Achievements and progress',
+            'Report a bug',
+            'Previous skill',
+            'Next skill',
+        ];
+        names.forEach((name) => expect(screen.getByRole('button', { name })).toBeTruthy());
+        act(() => setLanguage('fr'));
+        expect(screen.getByRole('button', { name: 'Paramètres' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Signaler un bug' })).toBeTruthy();
+    });
+
     it('plays in French from the language menu: texts, reading words and speech recognition', () => {
         render(<App />);
         act(() => fireEvent.click(screen.getByRole('button', { name: 'Language' })));
