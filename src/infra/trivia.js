@@ -1,6 +1,7 @@
 // Questions of the trivia game: Open Trivia DB (https://opentdb.com), or the offline bank when it cannot answer.
 import { OFFLINE_TRIVIA } from '../data/triviaQuestions';
 import { random } from './random';
+import { logger } from './logger';
 
 const API_URL = 'https://opentdb.com/api.php';
 export const QUESTIONS_PER_LOAD = 10;
@@ -56,7 +57,7 @@ export const loadTriviaQuestions = async ({ difficulty = 1, fetchImpl = fetch, t
         return { questions: await fetchApiQuestions(level, fetchImpl, controller.signal), source: 'api' };
     } catch (error) {
         const reason = error.name === 'AbortError' ? 'timeout' : error.message;
-        console.warn('[Trivia] Playing offline:', reason);
+        logger.warn('[Trivia] Playing offline:', reason);
         return { questions: offlineQuestions(level), source: 'offline', error: reason };
     } finally {
         clearTimeout(timer);

@@ -10,6 +10,7 @@ import BugReportModal from '../ui/modals/BugReportModal';
 import SettingsDrawer from '../ui/drawers/SettingsDrawer';
 import CosmeticsDrawer from '../ui/drawers/CosmeticsDrawer';
 import MenuDrawer from '../ui/drawers/MenuDrawer';
+import { logger } from '../infra/logger';
 import SkillCard from '../games/SkillCard';
 import PhantomEvent from '../games/PhantomEvent';
 import AchievementToast from '../ui/common/AchievementToast';
@@ -146,11 +147,11 @@ const App = () => {
     const toggleFullscreen = () => {
         if (!document.fullscreenElement) {
             document.documentElement.requestFullscreen().catch((err) => {
-                console.warn('Failed to enter fullscreen:', err);
+                logger.warn('Failed to enter fullscreen:', err);
             });
         } else {
             document.exitFullscreen().catch((err) => {
-                console.warn('Failed to exit fullscreen:', err);
+                logger.warn('Failed to exit fullscreen:', err);
             });
         }
         playClick();
