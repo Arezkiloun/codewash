@@ -54,7 +54,7 @@ public/assets/   Images, sounds and theme assets, served as is
 src/app/         Entry point, root component, and its hooks: useProfile (profiles, saves, stats), useBattle (hearts, battles, answers), useVoice (speech recognition)
 src/games/       Mini-games (SkillCard) and the phantom event
 src/domain/      Pure game rules: combat, saves, XP, challenges, achievements
-src/infra/       Access to the outside world: storage, clock, sound
+src/infra/       Access to the outside world: storage, clock, randomness, sound
 src/ui/          Menus, drawers, modals, profile card, shared widgets, styles
 src/data/        Game data: skills, mobs, themes, achievements, word lists
 tests/unit/      Unit tests of the domain and infra modules

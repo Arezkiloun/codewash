@@ -36,14 +36,13 @@ describe('profileSave', () => {
             });
         });
 
-        it('picks a card mob and aura only for the games that show one', () => {
+        it('picks one card mob and aura, and a friendly mob for memory only', () => {
             const math = createInitialSkill('math');
-            expect(math.mathMob).toEqual(expect.any(String));
-            expect(math.mathMobAura).not.toBeNull();
-            expect(math.readingMob).toBeNull();
+            expect(math.currentMob).toEqual(expect.any(String));
+            expect(math.currentMobAura).toEqual(expect.any(String));
             expect(math.memoryMob).toBeNull();
+            expect(math).not.toHaveProperty('mathMob');
             expect(createInitialSkill('memory').memoryMob).toEqual(expect.any(String));
-            expect(createInitialSkill('patterns').patternMob).toEqual(expect.any(String));
         });
 
         it('creates one skill per game', () => {
@@ -70,8 +69,8 @@ describe('profileSave', () => {
                 lostLevel: false,
                 recoveryDifficulty: null,
             });
-            expect(skill.readingMob).toEqual(expect.any(String));
-            expect(skill.readingMobAura).not.toBeUndefined();
+            expect(skill.currentMob).toEqual(expect.any(String));
+            expect(skill.currentMobAura).toEqual(expect.any(String));
             expect(skill.currentMiniboss).toEqual(expect.any(String));
             expect(skill.currentBoss).toEqual(expect.any(String));
         });
@@ -90,12 +89,30 @@ describe('profileSave', () => {
                 lostLevel: true,
                 recoveryDifficulty: 2,
                 memoryMob: 'Allay',
+                currentMob: 'Zombie',
+                currentMobAura: 'frost',
                 currentMiniboss: 'A',
                 currentBoss: 'B',
                 currentMinibossAura: 'C',
                 currentBossAura: 'D',
             };
             expect(upgradeSkill('memory', { ...saved })).toEqual(saved);
+        });
+
+        // C-08: the card shows the same mob after the update
+        it('moves the card mob of an old save to the one field per card', () => {
+            const skill = upgradeSkill('reading', {
+                currentMob: 'Zombie',
+                readingMob: 'Creeper',
+                readingMobAura: 'lava',
+                mathMob: null,
+                mathMobAura: null,
+                patternMob: null,
+            });
+            expect(skill).toMatchObject({ currentMob: 'Creeper', currentMobAura: 'lava' });
+            ['readingMob', 'readingMobAura', 'mathMob', 'mathMobAura', 'patternMob'].forEach((field) =>
+                expect(skill).not.toHaveProperty(field),
+            );
         });
 
         it('adds no encounter mobs to cleaning and memory', () => {

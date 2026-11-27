@@ -11,8 +11,8 @@ export const DEFAULT_THEME = 'minecraft';
 // Skills that do not use the boss and miniboss encounter cycle
 const NO_ENCOUNTER_SKILLS = ['cleaning', 'memory'];
 
-// Stable mob and aura shown on the card of each game, by field name
-const CARD_MOB_FIELDS = {
+// Saves before C-08 kept the mob and aura of a card in fields named after its game
+const LEGACY_CARD_MOB_FIELDS = {
     reading: { mob: 'readingMob', aura: 'readingMobAura' },
     math: { mob: 'mathMob', aura: 'mathMobAura' },
     writing: { mob: 'writingMob', aura: 'writingMobAura' },
@@ -25,6 +25,7 @@ export const createInitialSkill = (skillId) => {
         level: 1,
         xp: 0,
         currentMob: getRandomMob(null),
+        currentMobAura: getRandomAura(),
         difficulty: initialDifficulty, // Per-skill difficulty (1-7)
         earnedBadges: [], // Earned badge tier numbers (1-7)
         mobHealth: calculateMobHealth(initialDifficulty),
@@ -32,16 +33,8 @@ export const createInitialSkill = (skillId) => {
         lostLevel: false, // True if the player died and lost a level
         recoveryDifficulty: null, // Difficulty suggested to recover
         memoryMob: skillId === 'memory' ? getRandomFriendlyMob() : null,
-        patternMob: skillId === 'patterns' ? getRandomMob(null) : null,
         currentMiniboss: getRandomMiniboss(),
         currentBoss: getRandomBoss(),
-        readingMob: skillId === 'reading' ? getRandomMob(null) : null,
-        mathMob: skillId === 'math' ? getRandomMob(null) : null,
-        writingMob: skillId === 'writing' ? getRandomMob(null) : null,
-        readingMobAura: skillId === 'reading' ? getRandomAura() : null,
-        mathMobAura: skillId === 'math' ? getRandomAura() : null,
-        writingMobAura: skillId === 'writing' ? getRandomAura() : null,
-        patternMobAura: skillId === 'patterns' ? getRandomAura() : null,
         currentMinibossAura: getRandomAura(),
         currentBossAura: getRandomAura(),
     };
@@ -68,9 +61,16 @@ export const upgradeSkill = (skillId, skill) => {
     if (skill.recoveryDifficulty === undefined) skill.recoveryDifficulty = null;
     if (skillId === 'memory' && !skill.memoryMob) skill.memoryMob = getRandomFriendlyMob();
 
-    const card = CARD_MOB_FIELDS[skillId];
-    if (card && !skill[card.mob]) skill[card.mob] = getRandomMob(null);
-    if (card && !skill[card.aura]) skill[card.aura] = getRandomAura();
+    // The card keeps the mob and aura it showed under the old field names
+    const legacy = LEGACY_CARD_MOB_FIELDS[skillId];
+    if (legacy && skill[legacy.mob]) skill.currentMob = skill[legacy.mob];
+    if (legacy && skill[legacy.aura]) skill.currentMobAura = skill[legacy.aura];
+    Object.values(LEGACY_CARD_MOB_FIELDS).forEach(({ mob, aura }) => {
+        delete skill[mob];
+        delete skill[aura];
+    });
+    if (!skill.currentMob) skill.currentMob = getRandomMob(null);
+    if (!skill.currentMobAura) skill.currentMobAura = getRandomAura();
 
     if (!NO_ENCOUNTER_SKILLS.includes(skillId)) {
         if (!skill.currentMiniboss) skill.currentMiniboss = getRandomMiniboss();

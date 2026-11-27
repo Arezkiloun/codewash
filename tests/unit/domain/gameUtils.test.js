@@ -171,41 +171,17 @@ describe('gameUtils', () => {
         });
 
         describe('combat skills on hostile levels', () => {
-            it('returns stored mob for reading skill', () => {
-                expect(getMobForSkill({ id: 'reading' }, { level: 1, readingMob: 'Creeper' })).toBe('Creeper');
+            it.each(['reading', 'math', 'writing', 'patterns'])('returns the card mob stored for %s', (id) => {
+                expect(getMobForSkill({ id }, { level: 1, currentMob: 'Creeper' })).toBe('Creeper');
             });
 
-            it('falls back to getRandomMob(null) for reading skill if readingMob is missing', () => {
-                vi.spyOn(Math, 'random').mockReturnValue(0);
-                expect(getMobForSkill({ id: 'reading' }, { level: 1 })).toBe('Blaze');
-            });
-
-            it('returns stored mob for math skill', () => {
-                expect(getMobForSkill({ id: 'math' }, { level: 1, mathMob: 'Skeleton' })).toBe('Skeleton');
-            });
-
-            it('falls back to getRandomMob(null) for math skill if mathMob is missing', () => {
-                vi.spyOn(Math, 'random').mockReturnValue(0);
-                expect(getMobForSkill({ id: 'math' }, { level: 1 })).toBe('Blaze');
-            });
-
-            it('returns stored mob for writing skill', () => {
-                expect(getMobForSkill({ id: 'writing' }, { level: 1, writingMob: 'Spider' })).toBe('Spider');
-            });
-
-            it('falls back to getRandomMob(null) for writing skill if writingMob is missing', () => {
-                vi.spyOn(Math, 'random').mockReturnValue(0);
-                expect(getMobForSkill({ id: 'writing' }, { level: 1 })).toBe('Blaze');
-            });
-
-            it('returns stored mob for patterns skill', () => {
-                expect(getMobForSkill({ id: 'patterns' }, { level: 1, patternMob: 'Zombie' })).toBe('Zombie');
-            });
-
-            it('falls back to getRandomMob(null) for patterns skill if patternMob is missing', () => {
-                vi.spyOn(Math, 'random').mockReturnValue(0);
-                expect(getMobForSkill({ id: 'patterns' }, { level: 1 })).toBe('Blaze');
-            });
+            it.each(['reading', 'math', 'writing', 'patterns'])(
+                'falls back to a random mob for %s without one',
+                (id) => {
+                    vi.spyOn(Math, 'random').mockReturnValue(0);
+                    expect(getMobForSkill({ id }, { level: 1 })).toBe('Blaze');
+                },
+            );
         });
 
         describe('fallback for unknown skill id', () => {
