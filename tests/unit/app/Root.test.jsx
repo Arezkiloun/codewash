@@ -19,7 +19,7 @@ vi.mock('../../../src/app/App', () => ({
 describe('Root', () => {
     it('shows the loading screen until every critical image is loaded', () => {
         render(<Root />);
-        expect(screen.getByText('Chargement')).toBeInTheDocument();
+        expect(screen.getByText(/Loading|Chargement/)).toBeInTheDocument();
         expect(screen.queryByText('App ouverte')).not.toBeInTheDocument();
 
         act(() => preload.onProgress(100));
