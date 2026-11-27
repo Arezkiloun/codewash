@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org): 1.0.0 is the prototype as received (tag `baseline`), then one minor version per day of merges. The versions are documentation only: no git tag is created, since a `v*` tag starts the Windows build and a release.
 
-## Unreleased
+## 1.6.0 (2026-11-27)
 
 Pull requests open on 26/11/2026. When they are merged, move them to a new version with the merge date.
 

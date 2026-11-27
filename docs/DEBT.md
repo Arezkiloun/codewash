@@ -69,8 +69,8 @@ Same risk: the cheapest first. Effort: S = hours, M = a day, L = several days.
 | 8   | [P-11](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/19) | P2       | `src/ui/modals/BugReportModal.jsx`                     | The bug report button does not send anything                                                                                                                         | M × H = 6 | M      | Open        |
 | 9   | [P-07](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/21) | P2       | `package.json`                                         | 35 vulnerabilities reported by `npm audit` (26 high, 1 critical)                                                                                                     | M × M = 4 | S      | Open        |
 | 10  | [P-05](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/22) | P2       | `src/ui/common/GlobalStyles.jsx`                       | 1,302 lines of CSS in a JavaScript string                                                                                                                            | M × M = 4 | M      | Open        |
-| 11  | [P-01](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/23) | P3       | `src/ui/drawers/MenuDrawer_old.jsx`                    | Dead file, imported nowhere, duplicates `MenuDrawer`                                                                                                                 | L × H = 3 | S      | Open        |
-| 12  | [P-06](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/24) | P3       | `.github/workflows/build-exe.yml`                      | Builds and releases on every push to `main` with `contents: write`; failed on all 3 merges                                                                           | L × H = 3 | S      | Open        |
+| 11  | [P-01](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/23) | P3       | `src/ui/drawers/MenuDrawer_old.jsx`                    | Dead file, imported nowhere, duplicates `MenuDrawer`                                                                                                                 | L × H = 3 | S      | Done        |
+| 12  | [P-06](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/24) | P3       | `.github/workflows/build-exe.yml`                      | Builds and releases on every push to `main` with `contents: write`; failed on all 3 merges                                                                           | L × H = 3 | S      | Done        |
 | 13  | [C-20](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/29) | P3       | `src/app/useProfile.js` (`resetProfile`)               | Reset writes the storage by hand then reloads the page: untestable                                                                                                   | M × L = 2 | S      | Open        |
 | 14  | [C-10](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/30) | P3       | `src/games/sounds.js`                                  | `new Audio` created directly instead of using the sound manager                                                                                                      | L × M = 2 | S      | In progress |
 | 15  | [C-18](https://github.com/EpitechBachelorPromo2028/B-ING-300-PAR-3-1-codewash-29/issues/32) | P3       | `src/domain/combat.js` (`resolveHit`)                  | After a death, the restored level adds up with the next level ups (4 back to 7)                                                                                      | L × M = 2 | S      | Open        |
@@ -83,11 +83,11 @@ Accepted, not fixed: C-14 (`calculateXPToLevel` ignores its difficulty: by desig
 
 ## 3. Risk matrix
 
-| Impact ↓ / Likelihood → | Low              | Medium           | High                   |
-| ----------------------- | ---------------- | ---------------- | ---------------------- |
-| **High**                |                  | P-03             | C-01, C-22, P-04       |
-| **Medium**              | C-20             | P-05, P-07       | P-02, P-09, P-10, P-11 |
-| **Low**                 | P-08, P-12, C-28 | C-10, C-18, C-26 | P-01, P-06             |
+| Impact ↓ / Likelihood → | Low              | Medium           | High             |
+| ----------------------- | ---------------- | ---------------- | ---------------- |
+| **High**                |                  | P-03             | C-01, C-22, P-04 |
+| **Medium**              | C-20             | P-05, P-07       | P-09, P-10, P-11 |
+| **Low**                 | P-08, P-12, C-28 | C-10, C-18, C-26 | -                |
 
 ## 4. Attack plan
 
