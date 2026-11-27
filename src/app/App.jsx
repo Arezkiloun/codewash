@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Menu, Sparkles, Gift, Maximize, Minimize, Settings, Bug } from 'lucide-react';
 
 // Modules
-import GlobalStyles from '../ui/common/GlobalStyles';
 import SafeImage from '../ui/common/SafeImage';
 import PixelHeart from '../ui/common/PixelHeart';
 import ResetModal from '../ui/modals/ResetModal';
@@ -368,7 +367,6 @@ const App = () => {
             className="min-h-screen overflow-hidden relative flex flex-col bg-cover bg-center bg-no-repeat font-sans text-stone-100"
             style={containerStyle}
         >
-            <GlobalStyles />
             <div className="absolute inset-0 bg-black/30 pointer-events-none z-0"></div>
 
             {/* Top Left Buttons */}
