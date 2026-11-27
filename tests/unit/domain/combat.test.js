@@ -118,6 +118,14 @@ describe('resolveHit', () => {
         expect(result.skill.currentBoss).not.toBe('X');
     });
 
+    it('gives trivia the same levels, badges and bosses as the other games', () => {
+        const skill = skillAt('trivia', { level: 20, mobHealth: 12, xp: almostLevelUp(20), currentBoss: 'X' });
+        const result = hit('trivia', skill);
+        expect(result.events.defeated).toEqual({ encounterType: 'boss', mob: 'X' });
+        expect(result.events.badges).toEqual([{ level: 20, tier: 1 }]);
+        expect(result.skill).toMatchObject({ level: 21, difficulty: 2, earnedBadges: [1] });
+    });
+
     it('keeps the mob when the next fight is a boss', () => {
         const skill = skillAt('math', { level: 19, mobHealth: 12, xp: almostLevelUp(19), currentMob: 'Zombie' });
         const result = hit('math', skill);

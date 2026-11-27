@@ -11,6 +11,7 @@ const MISMATCH_DELAY = 500;
 const WIN_DELAY = 500;
 
 // Memory battle: find every pair of friendly mobs. A new deck is dealt for each battle.
+// The win is 'PERFECT' when no pair was missed (Perfectionist achievement).
 const MemoryGame = ({ difficulty, themeData, onAnswer }) => {
     const config = DIFFICULTY_CONTENT.memory[difficulty] || DIFFICULTY_CONTENT.memory[1];
     const pairs = config.pairs || 3;
@@ -20,6 +21,7 @@ const MemoryGame = ({ difficulty, themeData, onAnswer }) => {
     const [matched, setMatched] = useState([]);
     const [isComparing, setIsComparing] = useState(false);
     const [isShaking, setIsShaking] = useState(false);
+    const [hasMissed, setHasMissed] = useState(false);
 
     const compare = ([first, second]) => {
         if (cards[first].color === cards[second].color) {
@@ -28,10 +30,11 @@ const MemoryGame = ({ difficulty, themeData, onAnswer }) => {
             setMatched(newMatched);
             setFlipped([]);
             setIsComparing(false);
-            if (newMatched.length === pairs) setTimeout(() => onAnswer('WIN'), WIN_DELAY);
+            if (newMatched.length === pairs) setTimeout(() => onAnswer(hasMissed ? 'WIN' : 'PERFECT'), WIN_DELAY);
             return;
         }
         playMismatch();
+        setHasMissed(true);
         setIsShaking(true);
         setTimeout(() => {
             setIsShaking(false);
