@@ -11,12 +11,14 @@ import {
     getAchievementDisplayName,
 } from '../../domain/achievementUtils';
 import { calculateXPToLevel } from '../../domain/gameUtils';
+import { useT } from '../../i18n';
 
 // Achievement grid constants
 const ACHIEVEMENT_GRID_COLUMNS = 6;
 const TOOLTIP_POSITION_THRESHOLD = 4; // Columns >= this show tooltip on left
 
 const MenuDrawer = ({ isOpen, skills, stats }) => {
+    const { t, tData } = useT();
     const totalLevels = Object.values(skills).reduce((acc, s) => acc + s.level, 0);
 
     // Calculate total badges earned
@@ -44,17 +46,17 @@ const MenuDrawer = ({ isOpen, skills, stats }) => {
                 {/* Header */}
                 <div className="shrink-0 border-b-4 border-stone-600 pb-4 mb-4">
                     <h2 className="text-5xl text-yellow-400 font-bold uppercase tracking-widest mb-2 drop-shadow-md">
-                        Achievements
+                        {t('menu.achievements')}
                     </h2>
                     <div className="flex gap-6 text-stone-400 text-2xl">
                         <p>
-                            Total Level: <span className="text-white font-bold">{totalLevels}</span>
+                            {t('menu.totalLevel')} <span className="text-white font-bold">{totalLevels}</span>
                         </p>
                         <p>
-                            Badges: <span className="text-yellow-400 font-bold">{totalBadges}</span>
+                            {t('menu.badges')} <span className="text-yellow-400 font-bold">{totalBadges}</span>
                         </p>
                         <p>
-                            Achievements:{' '}
+                            {t('menu.achievementCount')}{' '}
                             <span className="text-green-400 font-bold">
                                 {unlockedAchievements}/{totalAchievements}
                             </span>
@@ -112,7 +114,9 @@ const MenuDrawer = ({ isOpen, skills, stats }) => {
                                                 <div
                                                     key={tier.level}
                                                     className="group relative"
-                                                    title={`${tier.title} - Level ${tier.level}`}
+                                                    title={t('menu.badgeTitle', {
+                                                        params: { title: tData(tier.title), level: tier.level },
+                                                    })}
                                                 >
                                                     <div
                                                         className={`w-11 h-11 border-2 rounded-lg flex items-center justify-center transition-all duration-300 ${
@@ -132,7 +136,9 @@ const MenuDrawer = ({ isOpen, skills, stats }) => {
                                                     </div>
                                                     {/* Tooltip */}
                                                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black/90 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-                                                        {tier.title} (Lvl {tier.level})
+                                                        {t('menu.badgeLevel', {
+                                                            params: { title: tData(tier.title), level: tier.level },
+                                                        })}
                                                     </div>
                                                 </div>
                                             );
@@ -140,7 +146,7 @@ const MenuDrawer = ({ isOpen, skills, stats }) => {
 
                                         {/* LEGENDARY Badge(s) */}
                                         {legendaryCount > 0 && (
-                                            <div className="group relative" title="LEGENDARY!">
+                                            <div className="group relative" title={t('menu.legendary')}>
                                                 <div className="w-11 h-11 border-2 rounded-lg flex items-center justify-center border-yellow-500 bg-gradient-to-br from-yellow-900 to-stone-800 shadow-lg relative hover:scale-110 transition-all duration-300">
                                                     <SafeImage
                                                         src={BASE_ASSETS.badges.Legendary}
@@ -155,7 +161,7 @@ const MenuDrawer = ({ isOpen, skills, stats }) => {
                                                     )}
                                                 </div>
                                                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black/90 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">
-                                                    LEGENDARY! (Lvl 180+)
+                                                    {t('menu.legendaryLevel')}
                                                 </div>
                                             </div>
                                         )}
@@ -168,7 +174,7 @@ const MenuDrawer = ({ isOpen, skills, stats }) => {
                     {/* Special Achievements Section */}
                     <div className="mt-8">
                         <h3 className="text-3xl text-yellow-400 font-bold uppercase tracking-widest mb-4 border-b-2 border-stone-600 pb-2">
-                            Special Achievements
+                            {t('menu.special')}
                         </h3>
                         <div className="grid grid-cols-6 gap-3">
                             {Object.values(ACHIEVEMENTS).map((achievement, index) => {
@@ -258,10 +264,10 @@ const MenuDrawer = ({ isOpen, skills, stats }) => {
                                                     <h4
                                                         className={`text-sm font-bold ${unlocked ? (tierColor ? tierColor.text : 'text-yellow-400') : 'text-slate-400'}`}
                                                     >
-                                                        {displayName}
+                                                        {tData(displayName)}
                                                     </h4>
                                                     <p className="text-xs text-slate-400 mt-0.5">
-                                                        {achievement.description}
+                                                        {tData(achievement.description)}
                                                     </p>
                                                 </div>
                                             </div>
@@ -270,8 +276,14 @@ const MenuDrawer = ({ isOpen, skills, stats }) => {
                                             {achievement.isTiered && (
                                                 <div className="mb-2">
                                                     <div className="flex justify-between text-xs text-slate-400 mb-1">
-                                                        <span>Progress: {progress}</span>
-                                                        {nextTier && <span>Next: {nextTier.level}</span>}
+                                                        <span>
+                                                            {t('menu.progress', { params: { value: progress } })}
+                                                        </span>
+                                                        {nextTier && (
+                                                            <span>
+                                                                {t('menu.next', { params: { value: nextTier.level } })}
+                                                            </span>
+                                                        )}
                                                     </div>
                                                     {nextTier && (
                                                         <>
@@ -287,13 +299,17 @@ const MenuDrawer = ({ isOpen, skills, stats }) => {
                                                                 ></div>
                                                             </div>
                                                             <p className="text-xs text-slate-500 mt-1">
-                                                                Next: {TIER_NAMES[currentTierIndex + 1]}
+                                                                {t('menu.next', {
+                                                                    params: {
+                                                                        value: tData(TIER_NAMES[currentTierIndex + 1]),
+                                                                    },
+                                                                })}
                                                             </p>
                                                         </>
                                                     )}
                                                     {!nextTier && unlocked && (
                                                         <p className="text-xs text-green-400 font-bold">
-                                                            MAX TIER REACHED!
+                                                            {t('menu.maxTier')}
                                                         </p>
                                                     )}
                                                 </div>
