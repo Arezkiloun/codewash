@@ -33,6 +33,22 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
 
+  commits:
+    name: Conventional Commits
+    if: github.event_name == 'pull_request'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      # The base branch goes through an environment variable, never straight into the shell
+      - run: node scripts/check-commits.mjs "origin/$BASE_REF"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+
   test:
     name: Tests and coverage
     runs-on: self-hosted

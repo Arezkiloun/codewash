@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { healMob, loseLevel, recordDefeat, resolveHit } from '@/domain/combat';
+import {
+    MAX_PLAYER_HEALTH,
+    healMob,
+    loseLevel,
+    planHit,
+    recordDefeat,
+    resolveHit,
+    resolveWrongAnswer,
+} from '@/domain/combat';
 import { createInitialSkill } from '@/domain/profileSave';
 import { calculateXPToLevel } from '@/domain/gameUtils';
 
@@ -49,11 +57,11 @@ describe('resolveHit', () => {
     });
 
     it('gives the rest of the XP, a new mob and a level on the last hit', () => {
-        const skill = skillAt('math', { xp: 80, mobHealth: 12, currentMob: 'Zombie', mathMob: 'Zombie' });
+        const skill = skillAt('math', { xp: 80, mobHealth: 12, currentMob: 'Zombie', currentMobAura: 'frost' });
         const result = hit('math', skill);
         expect(result.skill).toMatchObject({ level: 2, xp: 0, mobHealth: 60, mobMaxHealth: 60 });
         expect(result.skill.currentMob).not.toBe('Zombie');
-        expect(result.skill.mathMob).not.toBe('Zombie');
+        expect(result.skill.currentMobAura).not.toBe('frost');
         expect(result.events).toMatchObject({
             defeated: { encounterType: 'hostile', mob: 'Zombie' },
             leveledUp: true,
@@ -76,9 +84,15 @@ describe('resolveHit', () => {
 
     it('renews the card mob of memory and patterns', () => {
         expect(hit('memory', skillAt('memory', { mobHealth: 12, memoryMob: 'X' })).skill.memoryMob).not.toBe('X');
-        const patterns = hit('patterns', skillAt('patterns', { mobHealth: 12, patternMob: 'X', patternMobAura: 'Y' }));
-        expect(patterns.skill.patternMob).not.toBe('X');
-        expect(patterns.skill.patternMobAura).not.toBe('Y');
+        const patterns = hit('patterns', skillAt('patterns', { mobHealth: 12, currentMob: 'X', currentMobAura: 'Y' }));
+        expect(patterns.skill.currentMob).not.toBe('X');
+        expect(patterns.skill.currentMobAura).not.toBe('Y');
+    });
+
+    // C-08: the mob recorded as defeated used to differ from the one the card showed
+    it('records as defeated the mob shown on the card', () => {
+        const skill = skillAt('reading', { mobHealth: 12, currentMob: 'Creeper' });
+        expect(hit('reading', skill).events.defeated.mob).toBe('Creeper');
     });
 
     it('renews the miniboss after a miniboss defeat', () => {
@@ -102,6 +116,14 @@ describe('resolveHit', () => {
         expect(result.events.badges).toEqual([{ level: 20, tier: 1 }]);
         expect(result.skill).toMatchObject({ level: 21, difficulty: 2, earnedBadges: [1], mobMaxHealth: 180 });
         expect(result.skill.currentBoss).not.toBe('X');
+    });
+
+    it('gives trivia the same levels, badges and bosses as the other games', () => {
+        const skill = skillAt('trivia', { level: 20, mobHealth: 12, xp: almostLevelUp(20), currentBoss: 'X' });
+        const result = hit('trivia', skill);
+        expect(result.events.defeated).toEqual({ encounterType: 'boss', mob: 'X' });
+        expect(result.events.badges).toEqual([{ level: 20, tier: 1 }]);
+        expect(result.skill).toMatchObject({ level: 21, difficulty: 2, earnedBadges: [1] });
     });
 
     it('keeps the mob when the next fight is a boss', () => {
@@ -213,5 +235,63 @@ describe('loseLevel', () => {
 
     it('never goes below level 1 or difficulty 1', () => {
         expect(loseLevel({ level: 1 })).toEqual({ level: 1, lostLevel: false, recoveryDifficulty: 1 });
+    });
+});
+
+describe('planHit', () => {
+    it('deals the difficulty damage to a common mob', () => {
+        expect(planHit(skillAt('math'), 'math')).toEqual({
+            damage: 12,
+            actualDamage: 12,
+            isInstantDefeat: false,
+            defeats: false,
+        });
+    });
+
+    it('defeats the mob when the hit takes its last points', () => {
+        expect(planHit(skillAt('math', { mobHealth: 12 }), 'math').defeats).toBe(true);
+    });
+
+    it.each(['cleaning', 'memory'])('defeats a %s mob in one hit', (skillId) => {
+        expect(planHit(skillAt(skillId), skillId)).toMatchObject({ isInstantDefeat: true, defeats: true });
+    });
+
+    it('defeats a miniboss in one hit', () => {
+        const plan = planHit(skillAt('math', { level: 10 }), 'math');
+        expect(plan).toMatchObject({ isInstantDefeat: true, actualDamage: 60, defeats: true });
+    });
+});
+
+describe('resolveWrongAnswer', () => {
+    it('fully heals a boss and keeps the hearts', () => {
+        const boss = skillAt('math', { level: 20, mobHealth: 12 });
+        const { skill, playerHealth, events } = resolveWrongAnswer({ skill: boss, playerHealth: 4 });
+        expect(skill.mobHealth).toBe(boss.mobMaxHealth);
+        expect(playerHealth).toBe(4);
+        expect(events).toEqual({ bossHealed: true, died: false });
+    });
+
+    it('costs a heart against any other mob', () => {
+        const mob = skillAt('math', { level: 5 });
+        const result = resolveWrongAnswer({ skill: mob, playerHealth: 4 });
+        expect(result).toEqual({ skill: mob, playerHealth: 3, events: { bossHealed: false, died: false } });
+    });
+
+    it('costs a level and refills the hearts on the last heart', () => {
+        const { skill, playerHealth, events } = resolveWrongAnswer({
+            skill: skillAt('math', { level: 5 }),
+            playerHealth: 1,
+        });
+        expect(skill).toMatchObject({ level: 4, lostLevel: true });
+        expect(playerHealth).toBe(MAX_PLAYER_HEALTH);
+        expect(events).toEqual({ bossHealed: false, died: true });
+    });
+
+    it('costs hearts outside a battle without touching any skill', () => {
+        expect(resolveWrongAnswer({ skill: null, playerHealth: 1 })).toEqual({
+            skill: null,
+            playerHealth: MAX_PLAYER_HEALTH,
+            events: { bossHealed: false, died: true },
+        });
     });
 });

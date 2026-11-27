@@ -10,43 +10,22 @@ import BugReportModal from '../ui/modals/BugReportModal';
 import SettingsDrawer from '../ui/drawers/SettingsDrawer';
 import CosmeticsDrawer from '../ui/drawers/CosmeticsDrawer';
 import MenuDrawer from '../ui/drawers/MenuDrawer';
+import { logger } from '../infra/logger';
 import SkillCard from '../games/SkillCard';
 import PhantomEvent from '../games/PhantomEvent';
 import AchievementToast from '../ui/common/AchievementToast';
 
 // Utils & Constants
-import {
-    getMobForSkill,
-    getEncounterType,
-    generateMathProblem,
-    getReadingWord,
-    getWordForDifficulty,
-    calculateDamage,
-    calculateMobHealth,
-} from '../domain/gameUtils';
-import {
-    BASE_ASSETS,
-    THEME_CONFIG,
-    SKILL_DATA,
-    HOMOPHONES,
-    DIFFICULTY_CONTENT,
-    HOSTILE_MOBS,
-    BOSS_MOBS,
-    MINIBOSS_MOBS,
-} from '../data/gameData';
+import { getMobForSkill, getEncounterType, calculateMobHealth } from '../domain/gameUtils';
+import { THEME_CONFIG, SKILL_DATA, DIFFICULTY_CONTENT, HOSTILE_MOBS, BOSS_MOBS, MINIBOSS_MOBS } from '../data/gameData';
 import {
     getBGMManager,
     setSfxVolume,
     playActionCardLeft,
     playActionCardRight,
     playClick,
-    playDeath,
-    playFail,
     playLevelUp,
     playNotification,
-    playSuccessfulHit,
-    playMobHurt,
-    playMobDeath,
     playAchievement,
 } from '../infra/soundManager';
 import {
@@ -54,104 +33,48 @@ import {
     getNewTierAchievements,
     isAchievementUnlocked,
 } from '../domain/achievementUtils';
-import { storage, STORAGE_KEYS } from '../infra/storage';
-import { readProfileSummary, readSkills, readStats, readTheme, summarizeLevels } from '../domain/profileSave';
-import { healMob, loseLevel, recordDefeat, resolveHit } from '../domain/combat';
-import { clock } from '../infra/clock';
-
-// Parent verification privilege constants
-const PARENT_PRIVILEGE_LEVEL = 200;
-const PARENT_PRIVILEGE_DIFFICULTY = 7;
-const PARENT_PRIVILEGE_BADGES = [1, 2, 3, 4, 5, 6, 7, 8];
-
-// Voice recognition constants
-const MIN_SPOKEN_TEXT_LENGTH = 2;
-const MIC_OFF_TEXT = 'Mic Off';
-
-// Boss healing animation duration (ms)
-const BOSS_HEALING_ANIMATION_DURATION = 600;
+import { useProfile } from './useProfile';
+import { useBattle } from './useBattle';
+import { useT } from '../i18n';
+import LanguageMenu from '../i18n/LanguageMenu';
 
 const App = () => {
-    const [currentProfile, setCurrentProfile] = useState(() =>
-        storage.get(STORAGE_KEYS.currentProfile) ? parseInt(storage.get(STORAGE_KEYS.currentProfile)) : 1,
-    );
-    const [profileNames, setProfileNames] = useState(() =>
-        storage.get(STORAGE_KEYS.profileNames)
-            ? JSON.parse(storage.get(STORAGE_KEYS.profileNames))
-            : { 1: 'Player 1', 2: 'Player 2', 3: 'Player 3' },
-    );
-    const [parentStatus, setParentStatus] = useState(() =>
-        storage.get(STORAGE_KEYS.parentStatus)
-            ? JSON.parse(storage.get(STORAGE_KEYS.parentStatus))
-            : { 1: false, 2: false, 3: false },
-    );
-    const [playerHealth, setPlayerHealth] = useState(10);
+    const {
+        currentProfile,
+        profileNames,
+        parentStatus,
+        skills,
+        setSkills,
+        activeTheme,
+        setActiveTheme,
+        stats,
+        setStats,
+        selectedBorder,
+        setSelectedBorder,
+        borderColor,
+        setBorderColor,
+        getProfileStats,
+        switchProfile,
+        renameProfile,
+        verifyParent,
+        resetProfile,
+    } = useProfile();
+    const { t, tData } = useT();
 
-    const loadSkills = (profileId) => readSkills(storage.getProfileSave(profileId));
-    const loadTheme = (profileId) => readTheme(storage.getProfileSave(profileId));
-    const loadStats = (profileId) => readStats(storage.getProfileSave(profileId));
-
-    const getProfileStats = (id, liveSkills = null) => {
-        // Live skills of the loaded profile include changes not saved yet
-        if (liveSkills) return { ...summarizeLevels(liveSkills), skills: liveSkills, theme: activeTheme };
-        return readProfileSummary(storage.getProfileSave(id));
-    };
-
-    const [skills, setSkills] = useState(() => loadSkills(currentProfile));
-    const [activeTheme, setActiveTheme] = useState(() => loadTheme(currentProfile));
-    const [stats, setStats] = useState(() => loadStats(currentProfile));
     const [achievementToast, setAchievementToast] = useState(null);
-    const [battlingSkillId, setBattlingSkillId] = useState(null);
-    const [battleDifficulty, setBattleDifficulty] = useState(null); // Track battle's starting difficulty for consistent challenge generation
-    const [challengeData, setChallengeData] = useState(null);
     const [lootBox, setLootBox] = useState(null);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isCosmeticsOpen, setIsCosmeticsOpen] = useState(false);
     const [isResetOpen, setIsResetOpen] = useState(false);
     const [isBugReportOpen, setIsBugReportOpen] = useState(false);
-    const [isListening, setIsListening] = useState(false);
-    const [spokenText, setSpokenText] = useState('');
-    const [damageNumbers, setDamageNumbers] = useState([]);
     const [selectedIndex, setSelectedIndex] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
     const [dragStartX, setDragStartX] = useState(0);
-    const [showDeathOverlay, setShowDeathOverlay] = useState(false);
-    const [showLevelRestored, setShowLevelRestored] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
-    const [bossHealing, setBossHealing] = useState(null); // skillId of boss being healed
-    const recognitionRef = useRef(null);
-    const challengeDataRef = useRef(null);
-    const handleSuccessHitRef = useRef(null); // Latest hit handler, for the speech recognition callback
-    const damageIdRef = useRef(0); // Counter for generating unique damage number IDs
-    const loginTrackedRef = useRef(false); // Track if we've already recorded today's login
     const [bgmVol, setBgmVol] = useState(0.3);
     const [sfxVol, setSfxVolState] = useState(0.5);
     const bgmManager = useRef(getBGMManager());
-
-    // Cosmetics state
-    const [selectedBorder, setSelectedBorder] = useState(() => {
-        const saved = storage.get(STORAGE_KEYS.borderEffect(currentProfile));
-        return saved || 'solid';
-    });
-    const [borderColor, setBorderColor] = useState(() => {
-        const saved = storage.get(STORAGE_KEYS.borderColor(currentProfile));
-        return saved || '#FFD700';
-    });
-
-    useEffect(() => {
-        const dataToSave = { skills: skills, theme: activeTheme, stats: stats };
-        storage.set(STORAGE_KEYS.profileSave(currentProfile), JSON.stringify(dataToSave));
-        storage.set(STORAGE_KEYS.currentProfile, currentProfile);
-        storage.set(STORAGE_KEYS.profileNames, JSON.stringify(profileNames));
-        storage.set(STORAGE_KEYS.parentStatus, JSON.stringify(parentStatus));
-    }, [skills, currentProfile, activeTheme, profileNames, parentStatus, stats]);
-
-    // Save cosmetics preferences
-    useEffect(() => {
-        storage.set(STORAGE_KEYS.borderEffect(currentProfile), selectedBorder);
-        storage.set(STORAGE_KEYS.borderColor(currentProfile), borderColor);
-    }, [selectedBorder, borderColor, currentProfile]);
 
     // Calculate unlocked borders based on earned badges (memoized)
     const unlockedBorders = React.useMemo(() => {
@@ -200,11 +123,6 @@ const App = () => {
         setSfxVolume(sfxVol);
     }, [sfxVol]);
 
-    // Keep challengeDataRef in sync with challengeData state for voice listener
-    useEffect(() => {
-        challengeDataRef.current = challengeData;
-    }, [challengeData]);
-
     // Listen for fullscreen changes
     useEffect(() => {
         const handleFullscreenChange = () => {
@@ -229,53 +147,15 @@ const App = () => {
     const toggleFullscreen = () => {
         if (!document.fullscreenElement) {
             document.documentElement.requestFullscreen().catch((err) => {
-                console.warn('Failed to enter fullscreen:', err);
+                logger.warn('Failed to enter fullscreen:', err);
             });
         } else {
             document.exitFullscreen().catch((err) => {
-                console.warn('Failed to exit fullscreen:', err);
+                logger.warn('Failed to exit fullscreen:', err);
             });
         }
         playClick();
     };
-
-    const generateChallenge = (type, diff) => {
-        // Math: Use difficulty-based problem generation
-        if (type === 'math') {
-            return generateMathProblem(diff);
-        }
-        // Patterns: Simon Says - no challenge data needed, handled in SkillCard
-        if (type === 'patterns') {
-            return { type: 'patterns', question: 'Simon Says!', answer: 'WIN' };
-        }
-        // Reading: Use difficulty-based word selection
-        if (type === 'reading') {
-            const word = getReadingWord(diff);
-            return { type, question: word, answer: word };
-        }
-        // Writing: Use difficulty-based word selection from comprehensive index
-        if (type === 'writing') {
-            const wordData = getWordForDifficulty(diff);
-            // Use displayName in uppercase for the answer (handles multi-word items with spaces)
-            const answer = wordData.displayName.toUpperCase();
-            return {
-                type,
-                question: 'Spell it!',
-                answer,
-                images: [wordData.image],
-                displayName: wordData.displayName,
-            };
-        }
-        // Memory: No specific challenge data, handled in SkillCard
-        if (type === 'memory') return { type: 'memory', question: 'Find Pairs!', answer: 'WIN' };
-        // Cleaning: Manual task
-        return { type: 'manual', question: 'Task Complete?', answer: 'yes' };
-    };
-
-    // Regenerate challenge when difficulty or level changes during active battle
-    // This fixes the issue where challenges use stale difficulty after leveling up
-    // Removed problematic useEffect that was causing infinite loop
-    // The startBattle function already sets battleDifficulty correctly
 
     // Check for achievement unlocks
     const checkAchievements = useCallback((oldStats, newStats, oldSkills, newSkills) => {
@@ -310,161 +190,24 @@ const App = () => {
                 checkAchievements(stats, newStats, skills, newSkills);
             }, 100);
         },
-        [stats, skills, checkAchievements],
+        [stats, skills, setStats, checkAchievements],
     );
 
-    // Wrong answer: heals a boss, otherwise costs a heart, and a level on death
-    const handleWrongAnswer = () => {
-        // Check if player is fighting a boss
-        if (battlingSkillId) {
-            const currentSkillState = skills[battlingSkillId];
-            const encounterType = getEncounterType(currentSkillState.level);
-
-            // Boss fights: heal the boss instead of damaging the player
-            if (encounterType === 'boss') {
-                setSkills((prev) => ({ ...prev, [battlingSkillId]: healMob(prev[battlingSkillId]) }));
-
-                // Trigger boss healing animation
-                setBossHealing(battlingSkillId);
-                setTimeout(() => setBossHealing(null), BOSS_HEALING_ANIMATION_DURATION);
-
-                // Play fail sound to indicate mistake
-                playFail();
-                return;
-            }
-        }
-
-        // Non-boss encounters: damage player
-        const newHealth = playerHealth - 1;
-        if (newHealth > 0) {
-            // Player takes damage but doesn't die - play fail sound
-            playFail();
-            setPlayerHealth(newHealth);
-            return;
-        }
-
-        // Death sequence - play UI death sound
-        playDeath();
-        setShowDeathOverlay(true);
-        setPlayerHealth(10); // Heal to full health
-        updateStats((prevStats) => ({ ...prevStats, totalDeaths: (prevStats.totalDeaths || 0) + 1 }));
-
-        // Reduce player level by 1 for the active skill (minimum level 1)
-        if (battlingSkillId) {
-            setSkills((prev) => ({ ...prev, [battlingSkillId]: loseLevel(prev[battlingSkillId]) }));
-        }
-
-        // End battle after short delay
-        setTimeout(() => {
-            setBattlingSkillId(null);
-            setShowDeathOverlay(false);
-        }, 2000);
-    };
-
-    const handleRightAnswer = (skillId) => {
-        if (!skillId) return;
-        const skillConfig = SKILL_DATA.find((s) => s.id === skillId);
-        const currentSkillState = skills[skillId];
-        const skillDifficulty = currentSkillState.difficulty || 1;
-        const playerLevel = currentSkillState.level;
-        const currentMobName = currentSkillState.currentMob;
-
-        // Calculate damage using new RPG formulas
-        const damage = calculateDamage(playerLevel, skillDifficulty);
-
-        // Get encounter type for current level
-        const encounterType = getEncounterType(playerLevel);
-
-        // Cleaning/memory/miniboss are defeated in single hit
-        const isMiniboss = encounterType === 'miniboss' && skillConfig.id !== 'cleaning';
-        const isInstantDefeat = skillConfig.id === 'cleaning' || skillConfig.id === 'memory' || isMiniboss;
-        const actualDamage = isInstantDefeat ? currentSkillState.mobHealth : damage;
-
-        // Determine if this hit will defeat the mob
-        const willDefeatMob = currentSkillState.mobHealth - actualDamage <= 0;
-
-        // Show damage numbers and play sounds
-        if (skillConfig.id !== 'memory') {
-            const id = ++damageIdRef.current;
-            setDamageNumbers((prev) => [
-                ...prev,
-                { id, skillId, val: actualDamage, x: Math.random() * 100 - 50, y: Math.random() * 50 - 25 },
-            ]);
-            setTimeout(() => setDamageNumbers((prev) => prev.filter((n) => n.id !== id)), 800);
-
-            // Play mob hurt or death sound based on if mob is defeated
-            if (willDefeatMob) {
-                playMobDeath(currentMobName);
-            } else {
-                playMobHurt(currentMobName);
-            }
-
-            // Play successful hit UI sound
-            playSuccessfulHit();
-        }
-
-        const { skill: next, events } = resolveHit({
-            skill: currentSkillState,
-            skillId,
-            damage,
-            actualDamage,
-            isInstantDefeat,
-            skillDifficulty,
-            playerLevel,
-        });
-        setSkills((prev) => ({ ...prev, [skillId]: next }));
-
-        if (events.defeated) {
-            updateStats((prevStats) => recordDefeat(prevStats, events.defeated), {
-                ...skills,
-                [skillId]: { ...currentSkillState, level: next.level },
-            });
-        }
-
-        if (events.levelRestored) {
-            setShowLevelRestored(true);
-            setTimeout(() => setShowLevelRestored(false), 2000);
-            playNotification();
-        }
-
-        // Badge notification for each boss defeated
-        events.badges.forEach(({ level }) => {
-            setLootBox({
-                level,
-                skillName: skillConfig.fantasyName,
-                item: 'New Rank!',
-                img: BASE_ASSETS.badges.Wood,
-            });
-            playNotification();
-        });
-
-        if (events.leveledUp) playLevelUp();
-
-        // Generate next challenge for continuous gameplay
-        if (skillConfig.hasChallenge && skillConfig.id !== 'memory') {
-            // Use the stored battle difficulty for consistent challenge generation throughout the battle
-            // This ensures bosses don't change difficulty mid-fight and miniboss difficulty+1 is maintained
-            const challengeDiff = battleDifficulty || skillDifficulty;
-            setChallengeData(generateChallenge(skillConfig.challengeType, challengeDiff));
-            // Clear spokenText for reading challenges to prevent stale text from triggering false damage
-            if (skillConfig.challengeType === 'reading') {
-                setSpokenText('');
-            }
-        } else if (skillConfig.id === 'memory') {
-            setBattlingSkillId(null);
-            setBattleDifficulty(null);
-        }
-    };
-
-    const handleSuccessHit = (skillId, isWrong) => {
-        if (isWrong === 'WRONG') handleWrongAnswer();
-        else handleRightAnswer(skillId);
-    };
-
-    // The speech recognition callback outlives the render that created it, so it calls the handler through this ref
-    useEffect(() => {
-        handleSuccessHitRef.current = handleSuccessHit;
-    });
+    const {
+        playerHealth,
+        battlingSkillId,
+        challengeData,
+        damageNumbers,
+        showDeathOverlay,
+        showLevelRestored,
+        bossHealing,
+        isListening,
+        spokenText,
+        toggleListening,
+        handleSuccessHit,
+        startBattle,
+        endBattle,
+    } = useBattle({ skills, setSkills, updateStats, startBGM, showLoot: setLootBox });
 
     // Helper function to set difficulty for a specific skill
     const setSkillDifficulty = (skillId, newDiff) => {
@@ -491,7 +234,7 @@ const App = () => {
                 updateStats((prevStats) => ({ ...prevStats, themeChanges: (prevStats.themeChanges || 0) + 1 }));
             }
         },
-        [activeTheme, updateStats],
+        [activeTheme, setActiveTheme, updateStats],
     );
 
     // Wrapper for setSelectedBorder to track border changes
@@ -502,7 +245,7 @@ const App = () => {
                 updateStats((prevStats) => ({ ...prevStats, borderChanges: (prevStats.borderChanges || 0) + 1 }));
             }
         },
-        [selectedBorder, updateStats],
+        [selectedBorder, setSelectedBorder, updateStats],
     );
 
     // Award a free level from phantom click
@@ -536,219 +279,10 @@ const App = () => {
         }
     };
 
-    const startBattle = (id) => {
-        const skill = SKILL_DATA.find((s) => s.id === id);
-        setBattlingSkillId(id);
-        // Use the skill's current difficulty setting
-        const currentDiff = skills[id].difficulty || 1;
-        const playerLevel = skills[id].level;
-
-        // For miniboss encounters, use difficulty+1 for content (capped at 7)
-        const encounterType = getEncounterType(playerLevel);
-        const challengeDiff = encounterType === 'miniboss' ? Math.min(7, currentDiff + 1) : currentDiff;
-
-        // Store the battle's challenge difficulty so it remains consistent throughout the battle
-        setBattleDifficulty(challengeDiff);
-
-        setChallengeData(generateChallenge(skill.challengeType, challengeDiff));
-        playClick();
-        startBGM(); // Start BGM on first battle (user interaction)
-        if (skill.challengeType === 'reading' && window.webkitSpeechRecognition) startVoiceListener(id);
-    };
-
-    const endBattle = () => {
-        console.log('[Battle] Ending battle, cleaning up speech recognition');
-        setBattlingSkillId(null);
-        setBattleDifficulty(null);
-        setChallengeData(null);
-        stopVoiceRecognition();
-        playClick();
-    };
-
     const handleSwitchProfile = (newId) => {
         if (newId === currentProfile) return;
         playClick();
-        const newSkills = loadSkills(newId);
-        const newTheme = loadTheme(newId);
-        setSkills(newSkills);
-        setActiveTheme(newTheme);
-        setStats(loadStats(newId));
-        setSelectedBorder(storage.get(STORAGE_KEYS.borderEffect(newId)) || 'solid');
-        setBorderColor(storage.get(STORAGE_KEYS.borderColor(newId)) || '#FFD700');
-        setCurrentProfile(newId);
-    };
-    const handleRenameProfile = (id, newName) => {
-        setProfileNames((prev) => ({ ...prev, [id]: newName }));
-    };
-    const handleParentVerified = (profileId, verified) => {
-        setParentStatus((prev) => ({ ...prev, [profileId]: verified }));
-
-        if (verified && profileId === currentProfile) {
-            // When parent verification passes, apply parent privileges to all skills
-            setSkills((prev) => {
-                const updated = {};
-                Object.keys(prev).forEach((skillId) => {
-                    const current = prev[skillId];
-                    updated[skillId] = {
-                        ...current,
-                        level: PARENT_PRIVILEGE_LEVEL,
-                        difficulty: PARENT_PRIVILEGE_DIFFICULTY,
-                        earnedBadges: [...PARENT_PRIVILEGE_BADGES],
-                        mobHealth: calculateMobHealth(PARENT_PRIVILEGE_DIFFICULTY, PARENT_PRIVILEGE_LEVEL),
-                        mobMaxHealth: calculateMobHealth(PARENT_PRIVILEGE_DIFFICULTY, PARENT_PRIVILEGE_LEVEL),
-                    };
-                });
-                return updated;
-            });
-
-            // Force a re-render to ensure UI immediately reflects the new levels
-            setTimeout(() => {
-                setSkills((current) => ({ ...current }));
-            }, 0);
-        }
-    };
-    const handleReset = () => {
-        // Remove skills data for current profile
-        storage.removeProfileSave(currentProfile);
-
-        // Update parent status in storage directly
-        const currentParentStatus = storage.get(STORAGE_KEYS.parentStatus);
-        const parentStatusObj = currentParentStatus
-            ? JSON.parse(currentParentStatus)
-            : { 1: false, 2: false, 3: false };
-        parentStatusObj[currentProfile] = false;
-        storage.set(STORAGE_KEYS.parentStatus, JSON.stringify(parentStatusObj));
-
-        // Update profile name in storage directly
-        const currentProfileNames = storage.get(STORAGE_KEYS.profileNames);
-        const profileNamesObj = currentProfileNames
-            ? JSON.parse(currentProfileNames)
-            : { 1: 'Player 1', 2: 'Player 2', 3: 'Player 3' };
-        profileNamesObj[currentProfile] = `Player ${currentProfile}`;
-        storage.set(STORAGE_KEYS.profileNames, JSON.stringify(profileNamesObj));
-
-        window.location.reload();
-    };
-
-    // Helper function to stop and cleanup speech recognition
-    const stopVoiceRecognition = () => {
-        if (recognitionRef.current) {
-            try {
-                recognitionRef.current.stop();
-                console.log('[Speech Recognition] Stopped');
-            } catch (error) {
-                console.warn('[Speech Recognition] Error stopping:', error);
-            }
-            recognitionRef.current = null;
-        }
-        setIsListening(false);
-        setSpokenText(MIC_OFF_TEXT);
-    };
-
-    const startVoiceListener = (targetId) => {
-        if (!window.webkitSpeechRecognition) {
-            console.warn('[Speech Recognition] Web Speech API not available');
-            return;
-        }
-
-        // If recognition already exists and is active, don't reinitialize
-        if (recognitionRef.current) {
-            console.log('[Speech Recognition] Already initialized, skipping');
-            return;
-        }
-
-        console.log('[Speech Recognition] Initializing for skill:', targetId);
-        recognitionRef.current = new window.webkitSpeechRecognition();
-        recognitionRef.current.lang = 'en-US';
-        recognitionRef.current.continuous = true;
-
-        recognitionRef.current.onstart = () => {
-            console.log('[Speech Recognition] Started listening');
-            setIsListening(true);
-            setSpokenText('Listening...');
-        };
-
-        recognitionRef.current.onend = () => {
-            console.log('[Speech Recognition] Ended');
-            setIsListening(false);
-            // Auto-restart if still in Reading challenge
-            // Note: battlingSkillId is intentionally checked from closure - if battle has ended
-            // by the time this timeout fires, we don't want to restart (which is the desired behavior)
-            if (battlingSkillId === 'reading' || targetId === 'reading') {
-                // Small delay before restarting to avoid rapid restarts
-                setTimeout(() => {
-                    // Double-check that we're still in reading challenge
-                    if (battlingSkillId === 'reading') {
-                        console.log('[Speech Recognition] Auto-restarting');
-                        recognitionRef.current = null; // Clear ref to allow restart
-                        startVoiceListener(targetId);
-                    }
-                }, 100);
-            } else {
-                setSpokenText(MIC_OFF_TEXT);
-            }
-        };
-
-        recognitionRef.current.onerror = (event) => {
-            console.error('[Speech Recognition] Error:', event.error);
-            if (event.error === 'no-speech') {
-                console.log('[Speech Recognition] No speech detected, continuing...');
-            } else if (event.error === 'not-allowed') {
-                console.error('[Speech Recognition] Microphone permission denied');
-                setSpokenText('Mic permission denied');
-                setIsListening(false);
-            } else {
-                console.error('[Speech Recognition] Error type:', event.error);
-            }
-        };
-
-        recognitionRef.current.onresult = (e) => {
-            const t = e.results[e.results.length - 1][0].transcript
-                .toUpperCase()
-                .replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, '');
-            console.log('[Speech Recognition] Recognized text:', t);
-            setSpokenText(t);
-            // Use the ref to get the CURRENT challenge data
-            const currentChallenge = challengeDataRef.current;
-            if (currentChallenge && currentChallenge.type === 'reading') {
-                if (t === currentChallenge.answer || HOMOPHONES[currentChallenge.answer]?.includes(t)) {
-                    console.log('[Speech Recognition] Correct answer!');
-                    handleSuccessHitRef.current(targetId || battlingSkillId);
-                } else if (t && t.length >= MIN_SPOKEN_TEXT_LENGTH) {
-                    // Wrong answer - trigger error feedback
-                    console.log('[Speech Recognition] Wrong answer');
-                    handleSuccessHitRef.current(targetId || battlingSkillId, 'WRONG');
-                }
-            }
-        };
-
-        try {
-            recognitionRef.current.start();
-            console.log('[Speech Recognition] Start command issued');
-        } catch (error) {
-            console.error('[Speech Recognition] Failed to start:', error);
-        }
-    };
-
-    // Toggle mic on/off when mic button is clicked
-    const toggleMicListener = (targetId) => {
-        console.log('[Mic Toggle] isListening:', isListening);
-
-        if (!window.webkitSpeechRecognition) {
-            console.warn('[Mic Toggle] Web Speech API not available');
-            setSpokenText('Mic not available');
-            return;
-        }
-
-        // If currently listening, stop it
-        if (recognitionRef.current && isListening) {
-            console.log('[Mic Toggle] Stopping recognition');
-            stopVoiceRecognition();
-        } else {
-            // If not listening, start it
-            console.log('[Mic Toggle] Starting recognition');
-            startVoiceListener(targetId);
-        }
+        switchProfile(newId);
     };
 
     useEffect(() => {
@@ -761,23 +295,6 @@ const App = () => {
             setTimeout(() => setAchievementToast(null), 6000);
         }
     }, [achievementToast]);
-
-    // Track login date (once per day)
-    useEffect(() => {
-        if (loginTrackedRef.current) return; // Skip if already tracked
-        loginTrackedRef.current = true;
-
-        const today = clock.today(); // YYYY-MM-DD format
-        const currentDates = stats.loginDates || [];
-        // Only set if today's date is not already recorded
-        if (!currentDates.includes(today)) {
-            setStats((prev) => ({
-                ...prev,
-                loginDates: [...(prev.loginDates || []), today],
-            }));
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []); // Run once on mount, guarded by loginTrackedRef
 
     const getVisibleItems = () => {
         const items = [];
@@ -843,15 +360,7 @@ const App = () => {
             return userSkill.currentMinibossAura;
         }
 
-        // Combat skills have their own auras
-        const combatSkillAuras = {
-            reading: userSkill.readingMobAura,
-            math: userSkill.mathMobAura,
-            writing: userSkill.writingMobAura,
-            patterns: userSkill.patternMobAura,
-        };
-
-        return combatSkillAuras[skillConfig.id] || null;
+        return userSkill.currentMobAura || null;
     };
 
     return (
@@ -872,6 +381,7 @@ const App = () => {
                     playClick();
                 }}
                 className="absolute z-40 bg-stone-800/90 text-white p-3 rounded-lg border-2 border-stone-600 hover:bg-stone-700 transition-all shadow-lg"
+                aria-label={t('app.settings')}
                 style={{ top: '24px', left: '24px' }}
             >
                 <Settings size={48} className="text-slate-400" />
@@ -884,10 +394,12 @@ const App = () => {
                     playClick();
                 }}
                 className="absolute z-40 bg-stone-800/90 text-white p-3 rounded-lg border-2 border-stone-600 hover:bg-stone-700 transition-all shadow-lg"
+                aria-label={t('app.cosmetics')}
                 style={{ top: '24px', left: 'calc(24px + 76px + 12px)' }}
             >
                 <Sparkles size={48} className="text-purple-400" />
             </button>
+            <LanguageMenu style={{ top: '24px', left: 'calc(24px + 2 * (76px + 12px))' }} onToggle={playClick} />
 
             {/* Player Health Display - Centered */}
             <div
@@ -943,13 +455,13 @@ const App = () => {
                 currentProfile={currentProfile}
                 onSwitchProfile={handleSwitchProfile}
                 profileNames={profileNames}
-                onRenameProfile={handleRenameProfile}
+                onRenameProfile={renameProfile}
                 getProfileStats={getProfileStats}
                 parentStatus={parentStatus}
-                onParentVerified={handleParentVerified}
+                onParentVerified={verifyParent}
                 currentSkills={skills}
             />
-            <ResetModal isOpen={isResetOpen} onClose={() => setIsResetOpen(false)} onConfirm={handleReset} />
+            <ResetModal isOpen={isResetOpen} onClose={() => setIsResetOpen(false)} onConfirm={resetProfile} />
             <BugReportModal isOpen={isBugReportOpen} onClose={() => setIsBugReportOpen(false)} />
 
             {/* Top Right Buttons */}
@@ -958,8 +470,8 @@ const App = () => {
                 onClick={toggleFullscreen}
                 className="absolute z-40 bg-stone-800/90 text-white p-3 rounded-lg border-2 border-stone-600 hover:bg-stone-700 transition-all shadow-lg"
                 style={{ top: '24px', right: 'calc(24px + 76px + 12px)' }}
-                aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                aria-label={t(isFullscreen ? 'app.exitFullscreen' : 'app.enterFullscreen')}
+                title={t(isFullscreen ? 'app.exitFullscreen' : 'app.enterFullscreen')}
             >
                 {isFullscreen ? <Minimize size={48} /> : <Maximize size={48} />}
             </button>
@@ -971,6 +483,7 @@ const App = () => {
                     playClick();
                 }}
                 className="absolute z-40 bg-stone-800/90 text-white p-3 rounded-lg border-2 border-stone-600 hover:bg-stone-700 transition-all shadow-lg"
+                aria-label={t('app.menu')}
                 style={{ top: '24px', right: '24px' }}
             >
                 <Menu size={48} />
@@ -998,6 +511,7 @@ const App = () => {
                     playClick();
                 }}
                 className="absolute z-40 bg-stone-800/90 text-white p-3 rounded-lg border-2 border-stone-600 hover:bg-stone-700 transition-all shadow-lg"
+                aria-label={t('app.bugReport')}
                 style={{ bottom: '24px', right: '24px' }}
             >
                 <Bug size={48} className="text-red-400" />
@@ -1024,7 +538,7 @@ const App = () => {
                     <SafeImage
                         src={currentThemeData.assets.logo}
                         fallbackSrc="https://placehold.co/800x300/333/FFD700?text=LOGO+PLACEHOLDER&font=monsterrat"
-                        alt="Game Logo"
+                        alt={t('app.gameLogo')}
                         className="w-[480px] md:w-[720px] lg:w-[960px] object-contain drop-shadow-2xl"
                     />
                 </div>
@@ -1041,6 +555,7 @@ const App = () => {
                         setSelectedIndex((p) => p - 1);
                         playActionCardLeft();
                     }}
+                    aria-label={t('app.previous')}
                     className="flex absolute left-0 z-30 items-center justify-center h-full"
                     style={{
                         background: 'linear-gradient(to right, rgba(100, 100, 100, 0.6), transparent)',
@@ -1071,6 +586,7 @@ const App = () => {
                         setSelectedIndex((p) => p + 1);
                         playActionCardRight();
                     }}
+                    aria-label={t('app.next')}
                     className="flex absolute right-0 z-30 items-center justify-center h-full"
                     style={{
                         background: 'linear-gradient(to left, rgba(100, 100, 100, 0.6), transparent)',
@@ -1165,7 +681,7 @@ const App = () => {
                                     onStartBattle={() => startBattle(item.id)}
                                     onEndBattle={endBattle}
                                     onMathSubmit={(val) => handleSuccessHit(item.id, val)}
-                                    onMicClick={() => toggleMicListener(item.id)}
+                                    onMicClick={() => toggleListening(item.id)}
                                     difficulty={skills[item.id].difficulty || 1}
                                     setDifficulty={(newDiff) => setSkillDifficulty(item.id, newDiff)}
                                     unlockedDifficulty={Math.min(7, Math.floor(skills[item.id].level / 20) + 1)}
@@ -1187,16 +703,16 @@ const App = () => {
                             </div>
                             <div className="text-left">
                                 <h2 className="text-2xl text-yellow-400 font-bold leading-none mb-1">
-                                    LEVEL {lootBox.level} REACHED!
+                                    {t('app.levelReached', { params: { level: lootBox.level } })}
                                 </h2>
-                                <p className="text-stone-300 text-sm">{lootBox.skillName}</p>
+                                <p className="text-stone-300 text-sm">{tData(lootBox.skillName)}</p>
                             </div>
                         </div>
                         <div className="text-right pl-8 border-l-2 border-stone-600 flex items-center gap-4">
-                            <SafeImage src={lootBox.img} alt="Badge" className="w-12 h-12 object-contain" />
+                            <SafeImage src={lootBox.img} alt={t('app.badge')} className="w-12 h-12 object-contain" />
                             <div>
-                                <p className="text-stone-400 text-xs uppercase tracking-wider">Unlocked</p>
-                                <p className="text-2xl text-green-400 font-bold">{lootBox.item}</p>
+                                <p className="text-stone-400 text-xs uppercase tracking-wider">{t('app.unlocked')}</p>
+                                <p className="text-2xl text-green-400 font-bold">{tData(lootBox.item)}</p>
                             </div>
                         </div>
                     </div>
@@ -1219,10 +735,10 @@ const App = () => {
                             className="text-8xl font-bold text-red-500 drop-shadow-[0_0_20px_rgba(255,0,0,0.8)]"
                             style={{ textShadow: '4px 4px 0 #000, -2px -2px 0 #000' }}
                         >
-                            YOU DIED
+                            {t('app.youDied')}
                         </h1>
-                        <p className="text-2xl text-red-300 mt-4">Level -1</p>
-                        <p className="text-lg text-stone-400 mt-2">Take a moment to rest...</p>
+                        <p className="text-2xl text-red-300 mt-4">{t('app.levelLost')}</p>
+                        <p className="text-lg text-stone-400 mt-2">{t('app.rest')}</p>
                     </div>
                 </div>
             )}
@@ -1235,9 +751,9 @@ const App = () => {
                             className="text-6xl font-bold text-green-400 drop-shadow-[0_0_20px_rgba(0,255,0,0.8)]"
                             style={{ textShadow: '4px 4px 0 #000' }}
                         >
-                            LEVEL RESTORED!
+                            {t('app.levelRestored')}
                         </h1>
-                        <p className="text-2xl text-yellow-400 mt-4">Welcome back, hero!</p>
+                        <p className="text-2xl text-yellow-400 mt-4">{t('app.welcomeBack')}</p>
                     </div>
                 </div>
             )}
