@@ -29,6 +29,8 @@ jobs:
 
       - name: Build Vite project
         run: npm run build
+        env:
+          VITE_BUG_REPORT_URL: ${{ secrets.BUG_REPORT_URL }}
 
       - name: Build Electron app
         run: npm run electron:build
