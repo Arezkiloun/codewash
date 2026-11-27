@@ -1,77 +1,16 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import { Plus, Minus } from 'lucide-react';
 import SafeImage from '../ui/common/SafeImage';
 import MobWithAura from '../ui/common/MobWithAura';
-import ParentalVerificationModal from '../ui/common/ParentalVerificationModal';
-import {
-    BASE_ASSETS,
-    FRIENDLY_MOBS,
-    HOSTILE_MOBS,
-    CHEST_BLOCKS,
-    BOSS_MOBS,
-    MINIBOSS_MOBS,
-    DIFFICULTY_IMAGES,
-    DIFFICULTY_CONTENT,
-} from '../data/gameData';
-import { playClick, getSfxVolume } from '../infra/soundManager';
+import { BASE_ASSETS, HOSTILE_MOBS, CHEST_BLOCKS, BOSS_MOBS, MINIBOSS_MOBS, DIFFICULTY_IMAGES } from '../data/gameData';
 import { calculateXPToLevel } from '../domain/gameUtils';
 import { AURA_ADJECTIVES } from '../domain/mobDisplayUtils';
-import { random } from '../infra/random';
-import { ChallengeBox, ChallengeWord } from './ChallengeBox';
-import { playMismatch } from './playMismatch';
 import { getGame } from './registry';
 
 const PRESTIGE_LEVEL_THRESHOLD = 20;
-
-// Tempo constants for pattern recognition
-const MAX_TEMPO_DELAY = 800; // Slowest tempo (difficulty 1, round 1)
-const MIN_TEMPO_DELAY = 200; // Fastest tempo (difficulty 7, always)
-
-// Map axolotl colors to specific note files for consistent sound feedback
-const AXOLOTL_NOTE_MAP = {
-    Pink: 'c4',
-    Cyan: 'd4',
-    Gold: 'e4',
-    Brown: 'f4',
-    Blue: 'g4',
-    Red: 'a4',
-    Green: 'b4',
-    Black: 'g5',
-};
-
-// Helper: clamp a value between min and max
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-
-// Helper: linearly interpolate between two values
-const lerp = (start, end, t) => start + (end - start) * clamp(t, 0, 1);
-
-// Calculate tempo delays based on completed rounds and difficulty
-// Difficulty scales both the starting delay and the acceleration runway
-const getTempoDelays = (completedRounds, currentDifficulty) => {
-    // Use 1-based round number
-    const round = completedRounds + 1;
-
-    // Calculate starting delay based on difficulty
-    // Difficulty 1: 800ms, Difficulty 7: 200ms
-    const startingDelay = lerp(MAX_TEMPO_DELAY, MIN_TEMPO_DELAY, (currentDifficulty - 1) / 6);
-
-    // Calculate acceleration runway based on difficulty
-    // Difficulty 1: ~10 rounds, Difficulty 7: 1 round (essentially no acceleration)
-    const maxRunwayRounds = lerp(10, 1, (currentDifficulty - 1) / 6);
-
-    // Calculate current tempo with acceleration
-    // Progress through the runway: 0 at round 1, 1 at maxRunwayRounds
-    // Handle edge case where maxRunwayRounds is 1 (no acceleration)
-    const runwayProgress = maxRunwayRounds > 1 ? (round - 1) / (maxRunwayRounds - 1) : 1;
-    const rawOnDelay = lerp(startingDelay, MIN_TEMPO_DELAY, runwayProgress);
-    const onDelay = clamp(rawOnDelay, MIN_TEMPO_DELAY, MAX_TEMPO_DELAY);
-
-    // offDelay scaled to ~35% of onDelay with a 100ms floor
-    const offDelay = Math.max(100, Math.round(onDelay * 0.35));
-
-    return { onDelay, offDelay };
-};
+// How long the mob flashes when hit (ms)
+const HIT_FLASH_DURATION = 400;
 
 const SkillCard = ({
     config,
@@ -97,57 +36,16 @@ const SkillCard = ({
     bossHealing,
 }) => {
     // Screen of the battle for the games of the registry, the others are drawn below
-    const Game = getGame(config.challengeType)?.Game;
-    const [mathInput, setMathInput] = useState('');
+    const game = getGame(config.challengeType);
+    const Game = game.Game;
     const [isHit, setIsHit] = useState(false);
-    const [isWrong, setIsWrong] = useState(false);
-    const prevDamageCount = useRef(0);
-    const inputRef = useRef(null);
+    const [damageCount, setDamageCount] = useState(damageNumbers.length);
 
-    const [memoryCards, setMemoryCards] = useState([]);
-    const [flippedIndices, setFlippedIndices] = useState([]);
-    const [matchedPairs, setMatchedPairs] = useState([]);
-    const [isProcessingMatch, setIsProcessingMatch] = useState(false);
-    const [mismatchShake, setMismatchShake] = useState(false);
-
-    // Ref to track if memory game session was initialized for the current battle
-    const memorySessionStartedRef = useRef(false);
-
-    // Simon Says state for Pattern Recognition
-    const [simonSequence, setSimonSequence] = useState([]);
-    const [playerIndex, setPlayerIndex] = useState(0);
-    const [isShowingSequence, setIsShowingSequence] = useState(false);
-
-    // Parental verification modal state for Cleaning skill
-    const [showParentalModal, setShowParentalModal] = useState(false);
-    const [completedRounds, setCompletedRounds] = useState(0);
-    const [litAxolotl, setLitAxolotl] = useState(null);
-    const [simonGameActive, setSimonGameActive] = useState(false);
-
-    // Ref to track if patterns game session was initialized for the current battle
-    const simonSessionStartedRef = useRef(false);
-
-    // Helper function to play axolotl-specific note with fallback to click
-    const playAxolotlNote = useCallback((color) => {
-        const noteName = AXOLOTL_NOTE_MAP[color];
-        if (noteName) {
-            const audio = new Audio(`assets/sounds/axolotl/${noteName}.wav`);
-            audio.volume = getSfxVolume();
-            audio.play().catch(() => {
-                // Fallback to click sound if note file fails to load
-                playClick();
-            });
-        } else {
-            // Fallback to click sound if no mapping exists
-            playClick();
-        }
-    }, []);
-
-    // Handler for when parental verification succeeds for Cleaning skill
-    const handleParentalVerified = useCallback(() => {
-        setShowParentalModal(false);
-        onMathSubmit(challenge?.answer);
-    }, [onMathSubmit, challenge]);
+    // The mob flashes on each new damage number
+    if (damageNumbers.length !== damageCount) {
+        setDamageCount(damageNumbers.length);
+        if (damageNumbers.length > damageCount) setIsHit(true);
+    }
 
     // Calculate HP percentage based on mobHealth/mobMaxHealth for HP bar display
     const mobHealth = data.mobHealth || 100;
@@ -220,17 +118,8 @@ const SkillCard = ({
         mobSrc = 'assets/skills/farm_icon.png';
     } else if (config.id === 'cleaning') {
         mobSrc = CHEST_BLOCKS[mobName] || themeData.assets.mobs[mobName] || BASE_ASSETS.axolotls.Pink;
-    } else if (config.id === 'patterns') {
-        // Patterns skill uses hostile mobs like other combat skills
-        mobSrc =
-            HOSTILE_MOBS[mobName] || BOSS_MOBS[mobName] || MINIBOSS_MOBS[mobName] || themeData.assets.mobs[mobName];
-        if (!mobSrc) {
-            // Fallback to Zombie if the provided name is invalid (should not happen with proper state management)
-            displayMobName = 'Zombie';
-            mobSrc = HOSTILE_MOBS[displayMobName] || BASE_ASSETS.axolotls.Pink;
-        }
     } else {
-        // Combat skills (reading, writing, math) - validate mob exists
+        // Combat skills (reading, writing, math, patterns) - validate mob exists
         // Check hostile mobs, boss mobs, and miniboss mobs
         mobSrc =
             HOSTILE_MOBS[mobName] || BOSS_MOBS[mobName] || MINIBOSS_MOBS[mobName] || themeData.assets.mobs[mobName];
@@ -283,211 +172,34 @@ const SkillCard = ({
     const buttonStyle = getButtonStyle();
 
     useEffect(() => {
-        setMathInput('');
-    }, [challenge]);
+        if (!isHit) return undefined;
+        const timer = setTimeout(() => setIsHit(false), HIT_FLASH_DURATION);
+        return () => clearTimeout(timer);
+    }, [isHit]);
 
-    // Memory game config based on difficulty
-    const memoryConfig = DIFFICULTY_CONTENT.memory[difficulty] || DIFFICULTY_CONTENT.memory[1];
-    const memoryPairs = memoryConfig.pairs || 3;
-    const memoryGridCols = memoryConfig.gridCols || 4;
-
-    useEffect(() => {
-        if (isBattling && config.id === 'memory' && !memorySessionStartedRef.current) {
-            // Only regenerate cards when entering battle if no session started yet
-            memorySessionStartedRef.current = true;
-            const allMobKeys = Object.keys(FRIENDLY_MOBS);
-            const shuffledMobs = [...allMobKeys].sort(() => random.float() - 0.5);
-            const selectedMobs = shuffledMobs.slice(0, memoryPairs);
-            // Create pairs from the selected mobs
-            let deck = [...selectedMobs, ...selectedMobs].sort(() => random.float() - 0.5);
-            setMemoryCards(deck.map((mobKey, i) => ({ id: i, color: mobKey, img: FRIENDLY_MOBS[mobKey] })));
-            setFlippedIndices([]);
-            setMatchedPairs([]);
-            setIsProcessingMatch(false);
-            setMismatchShake(false);
-        } else if (!isBattling && config.id === 'memory') {
-            // Reset memory game state and session ref when exiting battle
-            memorySessionStartedRef.current = false;
-            setMemoryCards([]);
-            setFlippedIndices([]);
-            setMatchedPairs([]);
-            setIsProcessingMatch(false);
-            setMismatchShake(false);
-        }
-    }, [isBattling, config.id, memoryPairs]);
-
-    useEffect(() => {
-        if (damageNumbers.length > prevDamageCount.current) {
-            setIsHit(true);
-            setTimeout(() => setIsHit(false), 400);
-        }
-        prevDamageCount.current = damageNumbers.length;
-    }, [damageNumbers]);
-
-    // Pattern config based on difficulty
-    const patternConfig = DIFFICULTY_CONTENT.patterns[difficulty] || DIFFICULTY_CONTENT.patterns[1];
-    const axolotlCount = patternConfig.axolotlCount || 2;
-    const shouldResetSequence = patternConfig.resetSequence || false;
-
-    // Simon Says initialization and sequence playback
-    // Only use the number of axolotls specified by difficulty
-    // Memoize axolotlColors to prevent infinite loop in startSimonGame callback
-    const axolotlColors = useMemo(() => {
-        const allAxolotlColors = Object.keys(BASE_ASSETS.axolotls);
-        return allAxolotlColors.slice(0, Math.min(axolotlCount, allAxolotlColors.length));
-    }, [axolotlCount]);
-
-    const playSequence = useCallback(
-        (sequence) => {
-            setIsShowingSequence(true);
-            setPlayerIndex(0);
-            let i = 0;
-            const { onDelay, offDelay } = getTempoDelays(completedRounds, difficulty);
-
-            const playNext = () => {
-                if (i < sequence.length) {
-                    setLitAxolotl(sequence[i]);
-                    playAxolotlNote(sequence[i]);
-                    setTimeout(() => {
-                        setLitAxolotl(null);
-                        i++;
-                        setTimeout(playNext, offDelay);
-                    }, onDelay);
-                } else {
-                    setIsShowingSequence(false);
-                }
-            };
-            setTimeout(playNext, 500);
-        },
-        [completedRounds, difficulty, playAxolotlNote],
-    );
-
-    const startSimonGame = useCallback(() => {
-        const firstColor = random.pick(axolotlColors);
-        const newSequence = [firstColor];
-        setSimonSequence(newSequence);
-        setPlayerIndex(0);
-        setCompletedRounds(0);
-        setSimonGameActive(true);
-        playSequence(newSequence);
-    }, [axolotlColors, playSequence]);
-
-    const handleAxolotlClick = (color) => {
-        if (isShowingSequence || !simonGameActive) return;
-
-        playAxolotlNote(color);
-
-        if (color === simonSequence[playerIndex]) {
-            // Correct click
-            if (playerIndex === simonSequence.length - 1) {
-                // Completed the sequence
-                const matchAudio = new Audio(BASE_ASSETS.audio.match);
-                matchAudio.volume = getSfxVolume();
-                matchAudio.play().catch(() => {});
-                const newRounds = completedRounds + 1;
-                setCompletedRounds(newRounds);
-
-                // Apply progressive damage based on round number (increases with each round)
-                // Using a gentle exponential formula: damage = round * 1.5 (rounded)
-                const damage = Math.round(newRounds * 1.5);
-                setTimeout(() => {
-                    onMathSubmit('WIN', damage);
-                }, 300);
-
-                // For difficulty 7, reset sequence each round instead of building
-                let newSequence;
-                if (shouldResetSequence) {
-                    // Generate completely new sequence of same length + 1
-                    newSequence = [];
-                    for (let i = 0; i < simonSequence.length + 1; i++) {
-                        newSequence.push(random.pick(axolotlColors));
-                    }
-                } else {
-                    // Normal mode: Add new random axolotl to sequence
-                    const nextColor = random.pick(axolotlColors);
-                    newSequence = [...simonSequence, nextColor];
-                }
-
-                setSimonSequence(newSequence);
-                setPlayerIndex(0);
-                setTimeout(() => playSequence(newSequence), 800);
-            } else {
-                // Move to next in sequence
-                setPlayerIndex(playerIndex + 1);
-            }
-        } else {
-            // Wrong click - game over
-            const mismatchAudio = new Audio(BASE_ASSETS.audio.mismatch);
-            mismatchAudio.volume = getSfxVolume();
-            mismatchAudio.play().catch(() => {});
-            setSimonGameActive(false);
-            // No damage on failure since damage was already applied during successful rounds
-        }
-    };
-
-    useEffect(() => {
-        if (isBattling && config.id === 'patterns' && !simonSessionStartedRef.current) {
-            // Only start a new game when entering battle if no session started yet
-            simonSessionStartedRef.current = true;
-            startSimonGame();
-        } else if (!isBattling && config.id === 'patterns') {
-            // Reset Simon Says state and session ref when not battling
-            simonSessionStartedRef.current = false;
-            setSimonSequence([]);
-            setPlayerIndex(0);
-            setIsShowingSequence(false);
-            setCompletedRounds(0);
-            setLitAxolotl(null);
-            setSimonGameActive(false);
-        }
-    }, [isBattling, config.id, startSimonGame]);
-
-    const handleCardClick = (index) => {
-        if (isProcessingMatch || flippedIndices.includes(index) || matchedPairs.includes(memoryCards[index].color))
-            return;
-        const newFlipped = [...flippedIndices, index];
-        setFlippedIndices(newFlipped);
-        playClick();
-
-        if (newFlipped.length === 2) {
-            setIsProcessingMatch(true);
-            setTimeout(() => {
-                if (memoryCards[newFlipped[0]].color === memoryCards[newFlipped[1]].color) {
-                    const matchAudio = new Audio(BASE_ASSETS.audio.match);
-                    matchAudio.volume = getSfxVolume();
-                    matchAudio.play().catch(() => {});
-                    const newMatched = [...matchedPairs, memoryCards[newFlipped[0]].color];
-                    setMatchedPairs(newMatched);
-                    setFlippedIndices([]);
-                    setIsProcessingMatch(false);
-                    // Win when all pairs are matched (use memoryPairs from difficulty config)
-                    if (newMatched.length === memoryPairs) setTimeout(() => onMathSubmit('WIN'), 500);
-                } else {
-                    const mismatchAudio = new Audio(BASE_ASSETS.audio.mismatch);
-                    mismatchAudio.volume = getSfxVolume();
-                    mismatchAudio.play().catch(() => {});
-                    setMismatchShake(true);
-                    setTimeout(() => {
-                        setMismatchShake(false);
-                        setFlippedIndices([]);
-                        setIsProcessingMatch(false);
-                    }, 500);
-                }
-            }, 300);
-        }
-    };
-
-    const showMob = !isBattling || config.id !== 'memory';
-    const topSectionBaseClass =
-        config.id === 'memory' && isBattling
-            ? 'hidden'
-            : 'h-[55%] relative flex items-center justify-center overflow-hidden rounded-t-sm';
-    const bottomSectionClass =
-        config.id === 'memory' && isBattling
-            ? 'h-full bg-[#3a3a3a] p-4 flex flex-col relative rounded-lg'
-            : 'flex-1 bg-[#3a3a3a] p-4 flex flex-col relative rounded-b-sm';
+    // A full card game (memory) hides the mob during the battle
+    const isFullCardBattle = isBattling && game.fullCard;
+    const showMob = !isFullCardBattle;
+    const topSectionBaseClass = isFullCardBattle
+        ? 'hidden'
+        : 'h-[55%] relative flex items-center justify-center overflow-hidden rounded-t-sm';
+    const bottomSectionClass = isFullCardBattle
+        ? 'h-full bg-[#3a3a3a] p-4 flex flex-col relative rounded-lg'
+        : 'flex-1 bg-[#3a3a3a] p-4 flex flex-col relative rounded-b-sm';
 
     const isBattlingCenter = isBattling && isCenter;
+
+    // Everything a game screen may use; each game takes what it needs
+    const gameProps = {
+        challenge,
+        difficulty,
+        themeData,
+        isBattling,
+        isListening,
+        spokenText,
+        onMicClick,
+        onAnswer: onMathSubmit,
+    };
 
     const cardContent = (
         <div
@@ -580,206 +292,11 @@ const SkillCard = ({
             <div className={bottomSectionClass}>
                 {isBattling ? (
                     <div className="flex flex-col h-full animate-in slide-in-from-bottom-10 duration-300">
-                        {config.id === 'memory' ? (
-                            <div
-                                className={`flex-1 grid gap-2 bg-black/20 p-2 rounded items-center`}
-                                style={{ gridTemplateColumns: `repeat(${memoryGridCols}, 1fr)` }}
-                            >
-                                {memoryCards.map((card, index) => {
-                                    const isFlipped = flippedIndices.includes(index);
-                                    const isMatched = matchedPairs.includes(card.color);
-                                    if (isMatched) return <div key={card.id} className="w-full aspect-[2/3]"></div>;
-                                    return (
-                                        <div
-                                            key={card.id}
-                                            onClick={() => handleCardClick(index)}
-                                            className={`w-full aspect-[2/3] cursor-pointer transition-all duration-300 perspective-1000 relative transform-style-3d ${isFlipped ? 'rotate-y-180' : ''} ${mismatchShake && isFlipped ? 'animate-shake-flipped border-red-500' : ''}`}
-                                        >
-                                            <div
-                                                className="absolute inset-0 backface-hidden w-full h-full"
-                                                style={{ backfaceVisibility: 'hidden' }}
-                                            >
-                                                <SafeImage
-                                                    src={themeData.assets.cardBack}
-                                                    className="w-full h-full object-cover rounded border border-stone-600"
-                                                />
-                                            </div>
-                                            <div
-                                                className="absolute inset-0 backface-hidden w-full h-full rotate-y-180 bg-slate-800 rounded border border-white/20 flex items-center justify-center"
-                                                style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
-                                            >
-                                                <SafeImage
-                                                    src={card.img}
-                                                    className="w-full h-full object-contain p-1"
-                                                />
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                        {game.fullCard ? (
+                            <Game {...gameProps} />
                         ) : (
                             <div className="flex-1 flex flex-col items-center justify-center">
-                                {config.id === 'patterns' ? (
-                                    <div className="w-full flex flex-col items-center gap-1">
-                                        {/* Round counter */}
-                                        <div className="text-white text-lg font-bold py-1">
-                                            Round: {completedRounds}{' '}
-                                            {isShowingSequence && (
-                                                <span className="text-yellow-400 animate-pulse">Watch!</span>
-                                            )}
-                                            {!isShowingSequence && simonGameActive && (
-                                                <span className="text-green-400">Your turn!</span>
-                                            )}
-                                        </div>
-                                        {/* Dynamic axolotl formation based on difficulty */}
-                                        <div className="relative w-[240px] h-[240px]">
-                                            {axolotlColors.map((color, index) => {
-                                                // Calculate angle based on number of axolotls (evenly distributed around circle)
-                                                const anglePerAxolotl = 360 / axolotlColors.length;
-                                                const angle = (index * anglePerAxolotl - 90) * (Math.PI / 180);
-                                                const radius = 85;
-                                                const x = 120 + radius * Math.cos(angle) - 40;
-                                                const y = 120 + radius * Math.sin(angle) - 40;
-                                                const isLit = litAxolotl === color;
-                                                return (
-                                                    <div
-                                                        key={color}
-                                                        onClick={() => handleAxolotlClick(color)}
-                                                        className={`absolute w-[80px] h-[80px] cursor-pointer transition-all duration-200 rounded-full p-1 ${isLit ? 'scale-125 ring-4 ring-yellow-400 brightness-150 z-10' : 'hover:scale-110'} ${isShowingSequence ? 'pointer-events-none' : ''}`}
-                                                        style={{ left: x, top: y }}
-                                                    >
-                                                        <SafeImage
-                                                            src={BASE_ASSETS.axolotls[color]}
-                                                            alt={color}
-                                                            className="w-full h-full object-contain drop-shadow-lg"
-                                                        />
-                                                        <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[10px] text-white bg-black/60 px-1 rounded">
-                                                            {color}
-                                                        </span>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                        {!simonGameActive && completedRounds > 0 && (
-                                            <div className="flex flex-col items-center gap-3">
-                                                <div className="text-red-400 text-lg font-bold animate-pulse">
-                                                    Game Over! Rounds: {completedRounds}
-                                                </div>
-                                                <button
-                                                    onClick={startSimonGame}
-                                                    className="bg-blue-600 hover:bg-blue-500 text-white text-xl font-bold py-3 px-6 rounded shadow-[0_4px_0_#1e40af] active:shadow-none active:translate-y-[4px] transition-all"
-                                                >
-                                                    Retry
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-                                ) : Game ? (
-                                    <Game
-                                        challenge={challenge}
-                                        isBattling={isBattling}
-                                        isListening={isListening}
-                                        spokenText={spokenText}
-                                        onMicClick={onMicClick}
-                                        onAnswer={onMathSubmit}
-                                    />
-                                ) : (
-                                    <>
-                                        <ChallengeBox>
-                                            {config.challengeType === 'writing' ? (
-                                                // Display single or multiple item images for writing challenge
-                                                <div className="flex items-center justify-center gap-2">
-                                                    {challenge?.images?.map((img, idx) => (
-                                                        <React.Fragment key={idx}>
-                                                            {idx > 0 && (
-                                                                <span className="text-3xl text-yellow-400 font-bold">
-                                                                    +
-                                                                </span>
-                                                            )}
-                                                            <SafeImage
-                                                                src={img}
-                                                                className="w-24 h-24 object-contain animate-bob"
-                                                            />
-                                                        </React.Fragment>
-                                                    ))}
-                                                </div>
-                                            ) : (
-                                                <ChallengeWord challenge={challenge} />
-                                            )}
-                                        </ChallengeBox>
-                                        {config.challengeType === 'writing' && (
-                                            <div className="relative w-full flex justify-center">
-                                                <input
-                                                    ref={inputRef}
-                                                    type="text"
-                                                    value={mathInput}
-                                                    onChange={(e) => {
-                                                        const val = e.target.value.toUpperCase().replace(/\s/g, '');
-                                                        setMathInput(val);
-                                                        const answerNoSpaces = challenge?.answer.replace(/\s/g, '');
-                                                        if (val === answerNoSpaces) {
-                                                            onMathSubmit(val);
-                                                            setMathInput('');
-                                                        } else if (val.length === answerNoSpaces.length) {
-                                                            setIsWrong(true);
-                                                            playMismatch();
-                                                            setTimeout(() => {
-                                                                setIsWrong(false);
-                                                                setMathInput('');
-                                                                setTimeout(() => inputRef.current?.focus(), 10);
-                                                            }, 500);
-                                                        }
-                                                    }}
-                                                    className="absolute inset-0 opacity-0 cursor-pointer"
-                                                    autoFocus
-                                                    maxLength={challenge?.answer.replace(/\s/g, '').length}
-                                                    disabled={isWrong}
-                                                />
-                                                <div
-                                                    className={`flex gap-1 flex-wrap justify-center ${isWrong ? 'animate-shake' : ''}`}
-                                                >
-                                                    {(() => {
-                                                        const answerNoSpaces = challenge?.answer.replace(/\s/g, '');
-                                                        const answerLength = answerNoSpaces.length;
-                                                        return challenge?.answer.split('').map((char, i) => {
-                                                            if (char === ' ') {
-                                                                return (
-                                                                    <div
-                                                                        key={i}
-                                                                        className={`${answerLength > 6 ? 'w-7' : 'w-10'}`}
-                                                                    ></div>
-                                                                );
-                                                            }
-                                                            // Calculate input index by counting non-space characters before this position
-                                                            let inputIndex = 0;
-                                                            for (let j = 0; j < i; j++) {
-                                                                if (challenge?.answer[j] !== ' ') {
-                                                                    inputIndex++;
-                                                                }
-                                                            }
-                                                            return (
-                                                                <div
-                                                                    key={i}
-                                                                    className={`${answerLength > 6 ? 'w-7 h-9 text-lg' : 'w-10 h-12 text-2xl'} border-b-4 flex items-center justify-center font-mono font-bold text-white bg-black/20 rounded-t ${isWrong ? 'border-red-500 bg-red-900/30' : inputIndex < mathInput.length ? 'border-green-500' : 'border-gray-600'}`}
-                                                                >
-                                                                    {mathInput[inputIndex] || ''}
-                                                                </div>
-                                                            );
-                                                        });
-                                                    })()}
-                                                </div>
-                                            </div>
-                                        )}
-                                        {config.challengeType === 'cleaning' && (
-                                            <button
-                                                onClick={() => setShowParentalModal(true)}
-                                                className="w-full bg-green-600 hover:bg-green-500 text-white text-3xl font-bold py-4 rounded shadow-[0_4px_0_#166534] active:shadow-none active:translate-y-[4px] transition-all"
-                                            >
-                                                Complete!
-                                            </button>
-                                        )}
-                                    </>
-                                )}
+                                <Game {...gameProps} />
                             </div>
                         )}
                         {/* Current XP indicator - visible during battle */}
@@ -837,7 +354,7 @@ const SkillCard = ({
                             </div>
                             {/* Battle Info Side Panel - Offset to the right with gap */}
                             {/* Positioning: 50% (center) + 225px (half of scaled card 450px) + 30px (gap) */}
-                            {!['memory', 'cleaning'].includes(config.id) && (
+                            {game.battleInfo !== false && (
                                 <div
                                     className="absolute left-[calc(50%+225px+30px)] top-0"
                                     style={{
@@ -935,11 +452,6 @@ const SkillCard = ({
                     </div>,
                     document.body,
                 )}
-                <ParentalVerificationModal
-                    isOpen={showParentalModal}
-                    onClose={() => setShowParentalModal(false)}
-                    onVerified={handleParentalVerified}
-                />
             </>
         );
     }
@@ -947,7 +459,7 @@ const SkillCard = ({
     return (
         <div className="relative">
             {/* Difficulty adjuster positioned above the card - hidden for cleaning skill and until difficulty 2 is unlocked */}
-            {(!isBattling || config.id !== 'memory') && config.id !== 'cleaning' && unlockedDifficulty > 1 && (
+            {!isFullCardBattle && !game.fixedDifficulty && unlockedDifficulty > 1 && (
                 <div className="absolute -top-10 left-0 flex items-center gap-2 z-20">
                     <button
                         onClick={() => setDifficulty(Math.max(1, difficulty - 1))}
@@ -975,11 +487,6 @@ const SkillCard = ({
                 </div>
             )}
             {cardContent}
-            <ParentalVerificationModal
-                isOpen={showParentalModal}
-                onClose={() => setShowParentalModal(false)}
-                onVerified={handleParentalVerified}
-            />
         </div>
     );
 };

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { BASE_ASSETS, SKILL_DATA } from '../data/gameData';
-import { getEncounterType, getWordForDifficulty } from '../domain/gameUtils';
+import { getEncounterType } from '../domain/gameUtils';
 import { getGame } from '../games/registry';
 import { MAX_PLAYER_HEALTH, planHit, recordDefeat, resolveHit, resolveWrongAnswer } from '../domain/combat';
 import {
@@ -19,32 +19,8 @@ import { random } from '../infra/random';
 // Boss healing animation duration (ms)
 const BOSS_HEALING_ANIMATION_DURATION = 600;
 
-export const generateChallenge = (type, diff) => {
-    // Games of the registry build their own challenge
-    const game = getGame(type);
-    if (game) return game.createChallenge(diff);
-    // Patterns: Simon Says - no challenge data needed, handled in SkillCard
-    if (type === 'patterns') {
-        return { type: 'patterns', question: 'Simon Says!', answer: 'WIN' };
-    }
-    // Writing: Use difficulty-based word selection from comprehensive index
-    if (type === 'writing') {
-        const wordData = getWordForDifficulty(diff);
-        // Use displayName in uppercase for the answer (handles multi-word items with spaces)
-        const answer = wordData.displayName.toUpperCase();
-        return {
-            type,
-            question: 'Spell it!',
-            answer,
-            images: [wordData.image],
-            displayName: wordData.displayName,
-        };
-    }
-    // Memory: No specific challenge data, handled in SkillCard
-    if (type === 'memory') return { type: 'memory', question: 'Find Pairs!', answer: 'WIN' };
-    // Cleaning: Manual task
-    return { type: 'manual', question: 'Task Complete?', answer: 'yes' };
-};
+// Unknown types get the manual task, as the cleaning game
+export const generateChallenge = (type, diff) => (getGame(type) || getGame('cleaning')).createChallenge(diff);
 
 /**
  * Battle state: hearts, current battle and challenge, answers, and the voice of the reading battle.

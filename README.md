@@ -52,7 +52,7 @@ Every pull request runs `.github/workflows/ci.yml`. A red check blocks the merge
 electron/        Electron main process (desktop window)
 public/assets/   Images, sounds and theme assets, served as is
 src/app/         Entry point, root component, and its hooks: useProfile (profiles, saves, stats), useBattle (hearts, battles, answers), useVoice (speech recognition)
-src/games/       Mini-games: registry, one folder per game (math, reading), SkillCard for the others, phantom event
+src/games/       Mini-games: registry, one folder per game, SkillCard (the card around a game), phantom event
 src/domain/      Pure game rules: combat, saves, XP, challenges, achievements
 src/infra/       Access to the outside world: storage, clock, randomness, sound
 src/ui/          Menus, drawers, modals, profile card, shared widgets, styles
