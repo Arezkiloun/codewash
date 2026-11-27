@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     DEFAULT_THEME,
+    SAVE_VERSION,
     createInitialSkill,
     createInitialSkills,
+    migrateSave,
     readProfileSummary,
     readSkills,
     readStats,
@@ -11,6 +13,7 @@ import {
     upgradeSkill,
 } from '@/domain/profileSave';
 import { getDefaultStats } from '@/domain/achievementUtils';
+import { logger } from '@/infra/logger';
 
 describe('profileSave', () => {
     beforeEach(() => {
@@ -36,14 +39,13 @@ describe('profileSave', () => {
             });
         });
 
-        it('picks a card mob and aura only for the games that show one', () => {
+        it('picks one card mob and aura, and a friendly mob for memory only', () => {
             const math = createInitialSkill('math');
-            expect(math.mathMob).toEqual(expect.any(String));
-            expect(math.mathMobAura).not.toBeNull();
-            expect(math.readingMob).toBeNull();
+            expect(math.currentMob).toEqual(expect.any(String));
+            expect(math.currentMobAura).toEqual(expect.any(String));
             expect(math.memoryMob).toBeNull();
+            expect(math).not.toHaveProperty('mathMob');
             expect(createInitialSkill('memory').memoryMob).toEqual(expect.any(String));
-            expect(createInitialSkill('patterns').patternMob).toEqual(expect.any(String));
         });
 
         it('creates one skill per game', () => {
@@ -54,6 +56,7 @@ describe('profileSave', () => {
                 'cleaning',
                 'memory',
                 'patterns',
+                'trivia',
             ]);
         });
     });
@@ -70,8 +73,8 @@ describe('profileSave', () => {
                 lostLevel: false,
                 recoveryDifficulty: null,
             });
-            expect(skill.readingMob).toEqual(expect.any(String));
-            expect(skill.readingMobAura).not.toBeUndefined();
+            expect(skill.currentMob).toEqual(expect.any(String));
+            expect(skill.currentMobAura).toEqual(expect.any(String));
             expect(skill.currentMiniboss).toEqual(expect.any(String));
             expect(skill.currentBoss).toEqual(expect.any(String));
         });
@@ -90,6 +93,8 @@ describe('profileSave', () => {
                 lostLevel: true,
                 recoveryDifficulty: 2,
                 memoryMob: 'Allay',
+                currentMob: 'Zombie',
+                currentMobAura: 'frost',
                 currentMiniboss: 'A',
                 currentBoss: 'B',
                 currentMinibossAura: 'C',
@@ -101,6 +106,60 @@ describe('profileSave', () => {
         it('adds no encounter mobs to cleaning and memory', () => {
             expect(upgradeSkill('cleaning', {}).currentBoss).toBeUndefined();
             expect(upgradeSkill('memory', {}).memoryMob).toEqual(expect.any(String));
+        });
+    });
+
+    // C-03: every save is brought to the current format before it is read
+    describe('migrateSave', () => {
+        const legacyReading = {
+            level: 5,
+            currentMob: 'Zombie',
+            readingMob: 'Creeper',
+            readingMobAura: 'lava',
+            mathMob: null,
+            mathMobAura: null,
+            patternMob: null,
+        };
+
+        it('writes the current version, 2', () => {
+            expect(SAVE_VERSION).toBe(2);
+        });
+
+        // C-08: the card shows the same mob after the update
+        it('moves the card mob of a version 1 save to the one field per card', () => {
+            const save = migrateSave({ skills: { reading: legacyReading }, theme: 'spy', stats: { totalDeaths: 1 } });
+            expect(save).toMatchObject({ version: 2, theme: 'spy', stats: { totalDeaths: 1 } });
+            expect(save.skills.reading).toEqual({ level: 5, currentMob: 'Creeper', currentMobAura: 'lava' });
+        });
+
+        it('moves the skills of the oldest saves from the root to `skills`', () => {
+            expect(migrateSave({ writing: { level: 6 }, math: 'oops' })).toEqual({
+                version: 2,
+                skills: { writing: { level: 6 }, math: 'oops' },
+                theme: undefined,
+                stats: undefined,
+            });
+        });
+
+        it('leaves a save of the current version as it is', () => {
+            const save = { version: 2, skills: { reading: { level: 3, readingMob: 'Creeper' } }, theme: 'spy' };
+            expect(migrateSave(save)).toBe(save);
+        });
+
+        it('reads a save of a newer version as it is', () => {
+            const save = { version: 3, skills: { math: { level: 9 } } };
+            expect(migrateSave(save)).toBe(save);
+            expect(readSkills(JSON.stringify(save)).math.level).toBe(9);
+        });
+
+        it('treats an invalid version as version 1', () => {
+            expect(migrateSave({ version: 'x', reading: { level: 2 } }).skills.reading.level).toBe(2);
+        });
+
+        it('keeps the card mob of a version 1 save when its skills are read', () => {
+            const skills = readSkills(JSON.stringify({ skills: { reading: legacyReading } }));
+            expect(skills.reading).toMatchObject({ level: 5, currentMob: 'Creeper', currentMobAura: 'lava' });
+            expect(skills.reading).not.toHaveProperty('readingMob');
         });
     });
 
@@ -129,7 +188,9 @@ describe('profileSave', () => {
         it('ignores a save that is not an object', () => {
             expect(readSkills('null').math.level).toBe(1);
             expect(readSkills('[1,2]').math.level).toBe(1);
-            expect(console.warn).toHaveBeenCalledWith('Ignored a saved profile that is not an object:', null);
+            expect(console.warn).toHaveBeenCalledWith('Ignored a saved profile that is not an object:', {
+                value: null,
+            });
         });
 
         it('ignores entries that are not objects', () => {
@@ -158,6 +219,12 @@ describe('profileSave', () => {
             expect(readSkills('{oops').math.level).toBe(1);
             expect(console.warn).toHaveBeenCalledWith('Failed to parse saved skills:', expect.any(SyntaxError));
         });
+    });
+
+    // C-04: a broken save reaches the logs sent with a bug report, not only the console
+    it('records a corrupted save in the logs', () => {
+        readSkills('{oops');
+        expect(logger.getEntries().at(-1)).toMatchObject({ level: 'warn', message: 'Failed to parse saved skills:' });
     });
 
     describe('readTheme', () => {

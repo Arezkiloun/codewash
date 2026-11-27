@@ -184,10 +184,10 @@ export const addUniqueToArray = (arr, value) => {
 /**
  * Record a login date (only once per day)
  * @param {array} loginDates - Array of date strings
+ * @param {string} today - Day of the login, YYYY-MM-DD, from `clock.today()`
  * @returns {array} - Updated login dates
  */
-export const recordLoginDate = (loginDates) => {
-    const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
+export const recordLoginDate = (loginDates, today) => {
     if (!loginDates.includes(today)) {
         return [...loginDates, today];
     }

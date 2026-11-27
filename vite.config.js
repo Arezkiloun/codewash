@@ -2,9 +2,19 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// Dev only: Vite injects an inline script that the CSP meta tag blocks.
+// The production build keeps the CSP.
+const devWithoutCsp = () => ({
+    name: 'dev-without-csp',
+    apply: 'serve',
+    transformIndexHtml(html) {
+        return html.replace(/<meta\s+http-equiv="Content-Security-Policy"[\s\S]*?\/>/, '');
+    },
+});
+
 // https://vite.dev/config/
 export default defineConfig({
-    plugins: [react()],
+    plugins: [react(), devWithoutCsp()],
     base: './', // Use relative paths for Electron compatibility
     resolve: {
         alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) }, // Tests import src as @/...

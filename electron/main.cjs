@@ -9,12 +9,18 @@ function createWindow() {
         width: 1280,
         height: 720,
         webPreferences: {
+            preload: path.join(__dirname, 'preload.cjs'),
             nodeIntegration: false,
             contextIsolation: true,
+            sandbox: true,
         },
         // Remove menu bar for cleaner experience
         autoHideMenuBar: true,
     });
+
+    // The game never leaves its own page, and never opens new windows
+    mainWindow.webContents.on('will-navigate', (event) => event.preventDefault());
+    mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
     // Load the built game
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
