@@ -13,6 +13,7 @@ import {
     upgradeSkill,
 } from '@/domain/profileSave';
 import { getDefaultStats } from '@/domain/achievementUtils';
+import { logger } from '@/infra/logger';
 
 describe('profileSave', () => {
     beforeEach(() => {
@@ -187,7 +188,9 @@ describe('profileSave', () => {
         it('ignores a save that is not an object', () => {
             expect(readSkills('null').math.level).toBe(1);
             expect(readSkills('[1,2]').math.level).toBe(1);
-            expect(console.warn).toHaveBeenCalledWith('Ignored a saved profile that is not an object:', null);
+            expect(console.warn).toHaveBeenCalledWith('Ignored a saved profile that is not an object:', {
+                value: null,
+            });
         });
 
         it('ignores entries that are not objects', () => {
@@ -216,6 +219,12 @@ describe('profileSave', () => {
             expect(readSkills('{oops').math.level).toBe(1);
             expect(console.warn).toHaveBeenCalledWith('Failed to parse saved skills:', expect.any(SyntaxError));
         });
+    });
+
+    // C-04: a broken save reaches the logs sent with a bug report, not only the console
+    it('records a corrupted save in the logs', () => {
+        readSkills('{oops');
+        expect(logger.getEntries().at(-1)).toMatchObject({ level: 'warn', message: 'Failed to parse saved skills:' });
     });
 
     describe('readTheme', () => {

@@ -258,9 +258,9 @@ export const generateMathProblem = (difficulty) => {
             answer = (a + b).toString();
             break;
         case '-':
-            // Ensure positive result
+            // Never below zero for a child: b is at most a (C-13)
             a = random.int(minVal, maxVal);
-            b = random.int(1, a); // b is always less than or equal to a
+            b = random.int(Math.min(1, a), a);
             question = `${a} - ${b} = ?`;
             answer = (a - b).toString();
             break;

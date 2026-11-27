@@ -42,15 +42,15 @@ flowchart TD
 
 `app`, `games` and `ui` also use `i18n` for their texts.
 
-| Folder       | Holds                                            | Rule                                                                                                                                      |
-| ------------ | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app`    | The root component and the hooks of its state    | Wires everything; no game rule of its own                                                                                                 |
-| `src/games`  | The card and the mini-games, the games registry  | A game never touches the saves; it answers through `onAnswer` ([ADR C04](adr/C04-games-registry.md))                                      |
-| `src/domain` | Combat, XP, levels, saves, achievements          | Pure functions: no React, no storage, no sound. Randomness only through `src/infra/random.js` ([ADR C03](adr/C03-pure-domain-modules.md)) |
-| `src/infra`  | Storage, clock, randomness, sound, network, logs | The only code that reads the time, `localStorage`, the network or plays audio, so tests can replace it                                    |
-| `src/data`   | Static game data                                 | Imports nothing                                                                                                                           |
-| `src/i18n`   | One file per language, language menu             | A missing text falls back to English                                                                                                      |
-| `src/ui`     | Menus, drawers, modals, shared widgets           | Shows state it is given                                                                                                                   |
+| Folder       | Holds                                            | Rule                                                                                                                                                                         |
+| ------------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app`    | The root component and the hooks of its state    | Wires everything; no game rule of its own                                                                                                                                    |
+| `src/games`  | The card and the mini-games, the games registry  | A game never touches the saves; it answers through `onAnswer` ([ADR C04](adr/C04-games-registry.md))                                                                         |
+| `src/domain` | Combat, XP, levels, saves, achievements          | Pure functions: no React, no storage, no sound. Randomness and logs only through `src/infra/random.js` and `src/infra/logger.js` ([ADR C03](adr/C03-pure-domain-modules.md)) |
+| `src/infra`  | Storage, clock, randomness, sound, network, logs | The only code that reads the time, `localStorage`, the network or plays audio, so tests can replace it                                                                       |
+| `src/data`   | Static game data                                 | Imports nothing                                                                                                                                                              |
+| `src/i18n`   | One file per language, language menu             | A missing text falls back to English                                                                                                                                         |
+| `src/ui`     | Menus, drawers, modals, shared widgets           | Shows state it is given                                                                                                                                                      |
 
 ## 3. What happens when the player answers
 

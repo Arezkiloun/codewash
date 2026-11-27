@@ -60,6 +60,7 @@ Every pull request runs `.github/workflows/ci.yml`. A red check blocks the merge
 - Tests with global coverage thresholds (`vite.config.js`, `test.coverage.thresholds`). Thresholds only go up. Lowering one is debt and needs an entry in `docs/DEBT.md`.
 - Diff coverage: at least 80% of the lines changed by the PR must be covered (`diff-cover`).
 - Production build.
+- Every commit of the pull request follows Conventional Commits (`scripts/check-commits.mjs`).
 
 ### Project layout
 

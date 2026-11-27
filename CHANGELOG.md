@@ -11,6 +11,7 @@ Pull requests open on 26/11/2026. When they are merged, move them to a new versi
 - Trivia mini-game on Open Trivia DB, with a 5 second timeout and 15 built-in questions offline (#90).
 - The game in English and French: language menu, French reading words and speech recognition (#91).
 - Trivia named in every theme; save format version with step-by-step migrations (C-03); `docs/ARCHITECTURE.md`, `docs/HOW_TO_ADD_A_GAME.md`, ADR C04, a README section for players and parents; this changelog and the final measures.
+- A CI check that every commit of a pull request follows Conventional Commits (#48).
 - Platform zone: preload bridge and CSP (#80), Platform ADRs (#81), local VT323 font (#82), loading screen (#83), loading measures (#86), build guide (#75), bug report sent to Discord (#89).
 
 ### Changed
@@ -19,6 +20,7 @@ Pull requests open on 26/11/2026. When they are merged, move them to a new versi
 - Randomness injectable through `src/infra/random.js` (C-06), one mob field per card (C-08) (#77).
 - Every mini-game in its own folder, listed in a games registry; `SkillCard` only draws the card (C-09, C-10 in part, #78, #87).
 - Global styles moved from a JS string to a CSS file (P-05, #84).
+- The parent check no longer forces a second render (C-19).
 
 ### Fixed
 
@@ -26,6 +28,7 @@ Pull requests open on 26/11/2026. When they are merged, move them to a new versi
 - A wrong spelling costs a heart, like a wrong math answer (C-12, #87).
 - The Perfectionist achievement can be unlocked (C-27).
 - Login days are local days, read through the clock (C-07, C-16).
+- A subtraction never goes below zero (C-13); every icon button of the main screen has a name for screen readers (C-17); save, trivia and fullscreen warnings reach the logs sent with a bug report (C-04).
 - UI and mob sounds served from the expected paths (#79); npm vulnerabilities fixed without breaking changes (P-07, #66), with the count corrected in the register (#74).
 
 ### Removed

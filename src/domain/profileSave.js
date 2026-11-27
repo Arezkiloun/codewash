@@ -5,6 +5,7 @@ import { SKILL_DATA } from '../data/gameData';
 import { calculateMobHealth, getRandomBoss, getRandomFriendlyMob, getRandomMiniboss, getRandomMob } from './gameUtils';
 import { getRandomAura } from './mobDisplayUtils';
 import { getDefaultStats } from './achievementUtils';
+import { logger } from '../infra/logger';
 
 export const DEFAULT_THEME = 'minecraft';
 
@@ -137,7 +138,7 @@ export const readSkills = (raw) => {
         if (raw) {
             const parsed = JSON.parse(raw);
             if (!isRecord(parsed)) {
-                console.warn('Ignored a saved profile that is not an object:', parsed);
+                logger.warn('Ignored a saved profile that is not an object:', { value: parsed });
                 return skills;
             }
             const data = migrateSave(parsed).skills;
@@ -147,7 +148,7 @@ export const readSkills = (raw) => {
             });
         }
     } catch (e) {
-        console.warn('Failed to parse saved skills:', e);
+        logger.warn('Failed to parse saved skills:', e);
     }
     return skills;
 };
@@ -157,7 +158,7 @@ export const readTheme = (raw) => {
     try {
         return JSON.parse(raw).theme || DEFAULT_THEME;
     } catch (e) {
-        console.warn('Failed to parse theme:', e);
+        logger.warn('Failed to parse theme:', e);
     }
     return DEFAULT_THEME;
 };
@@ -169,7 +170,7 @@ export const readStats = (raw) => {
         const data = JSON.parse(raw);
         if (data.stats) return { ...getDefaultStats(), ...data.stats };
     } catch (e) {
-        console.warn('Failed to parse stats:', e);
+        logger.warn('Failed to parse stats:', e);
     }
     return getDefaultStats();
 };
@@ -193,7 +194,7 @@ export const readProfileSummary = (raw) => {
         const { skills, theme } = migrateSave(JSON.parse(raw));
         return { ...summarizeLevels(skills), skills, theme: theme || DEFAULT_THEME };
     } catch (e) {
-        console.warn('Failed to parse profile stats:', e);
+        logger.warn('Failed to parse profile stats:', e);
         return null;
     }
 };
