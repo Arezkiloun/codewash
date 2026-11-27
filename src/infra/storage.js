@@ -12,6 +12,7 @@ export const STORAGE_KEYS = {
     borderEffect: (profileId) => `borderEffect_p${profileId}`,
     borderColor: (profileId) => `borderColor_p${profileId}`,
     phantomLastSpawn: 'phantomEvent_lastSpawn_v1',
+    language: 'language_v1',
 };
 
 export const PROFILE_IDS = [1, 2, 3];
@@ -24,6 +25,7 @@ const allKeys = () => [
     STORAGE_KEYS.parentStatus,
     STORAGE_KEYS.legacySave,
     STORAGE_KEYS.phantomLastSpawn,
+    STORAGE_KEYS.language,
     ...PROFILE_IDS.flatMap((id) => [
         STORAGE_KEYS.profileSave(id),
         STORAGE_KEYS.borderEffect(id),
