@@ -57,11 +57,11 @@ describe('resolveHit', () => {
     });
 
     it('gives the rest of the XP, a new mob and a level on the last hit', () => {
-        const skill = skillAt('math', { xp: 80, mobHealth: 12, currentMob: 'Zombie', mathMob: 'Zombie' });
+        const skill = skillAt('math', { xp: 80, mobHealth: 12, currentMob: 'Zombie', currentMobAura: 'frost' });
         const result = hit('math', skill);
         expect(result.skill).toMatchObject({ level: 2, xp: 0, mobHealth: 60, mobMaxHealth: 60 });
         expect(result.skill.currentMob).not.toBe('Zombie');
-        expect(result.skill.mathMob).not.toBe('Zombie');
+        expect(result.skill.currentMobAura).not.toBe('frost');
         expect(result.events).toMatchObject({
             defeated: { encounterType: 'hostile', mob: 'Zombie' },
             leveledUp: true,
@@ -84,9 +84,15 @@ describe('resolveHit', () => {
 
     it('renews the card mob of memory and patterns', () => {
         expect(hit('memory', skillAt('memory', { mobHealth: 12, memoryMob: 'X' })).skill.memoryMob).not.toBe('X');
-        const patterns = hit('patterns', skillAt('patterns', { mobHealth: 12, patternMob: 'X', patternMobAura: 'Y' }));
-        expect(patterns.skill.patternMob).not.toBe('X');
-        expect(patterns.skill.patternMobAura).not.toBe('Y');
+        const patterns = hit('patterns', skillAt('patterns', { mobHealth: 12, currentMob: 'X', currentMobAura: 'Y' }));
+        expect(patterns.skill.currentMob).not.toBe('X');
+        expect(patterns.skill.currentMobAura).not.toBe('Y');
+    });
+
+    // C-08: the mob recorded as defeated used to differ from the one the card showed
+    it('records as defeated the mob shown on the card', () => {
+        const skill = skillAt('reading', { mobHealth: 12, currentMob: 'Creeper' });
+        expect(hit('reading', skill).events.defeated.mob).toBe('Creeper');
     });
 
     it('renews the miniboss after a miniboss defeat', () => {
@@ -110,6 +116,14 @@ describe('resolveHit', () => {
         expect(result.events.badges).toEqual([{ level: 20, tier: 1 }]);
         expect(result.skill).toMatchObject({ level: 21, difficulty: 2, earnedBadges: [1], mobMaxHealth: 180 });
         expect(result.skill.currentBoss).not.toBe('X');
+    });
+
+    it('gives trivia the same levels, badges and bosses as the other games', () => {
+        const skill = skillAt('trivia', { level: 20, mobHealth: 12, xp: almostLevelUp(20), currentBoss: 'X' });
+        const result = hit('trivia', skill);
+        expect(result.events.defeated).toEqual({ encounterType: 'boss', mob: 'X' });
+        expect(result.events.badges).toEqual([{ level: 20, tier: 1 }]);
+        expect(result.skill).toMatchObject({ level: 21, difficulty: 2, earnedBadges: [1] });
     });
 
     it('keeps the mob when the next fight is a boss', () => {

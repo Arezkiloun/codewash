@@ -1,12 +1,14 @@
 import React from 'react';
 import { Trophy } from 'lucide-react';
 import { ACHIEVEMENTS, TIER_COLORS, TIER_NAMES } from '../../data/achievements';
+import { useT } from '../../i18n';
 
 /**
  * AchievementToast Component
  * Displays a celebratory toast when an achievement is unlocked
  */
 const AchievementToast = ({ achievementId, tierIndex = null }) => {
+    const { t, tData } = useT();
     const achievement = ACHIEVEMENTS[achievementId];
 
     if (!achievement) return null;
@@ -51,9 +53,9 @@ const AchievementToast = ({ achievementId, tierIndex = null }) => {
                     {/* Text */}
                     <div className="text-left">
                         <h2 className="text-2xl text-yellow-400 font-bold leading-none mb-1 uppercase tracking-wide">
-                            ACHIEVEMENT UNLOCKED!
+                            {t('toast.unlocked')}
                         </h2>
-                        <p className="text-white text-lg font-bold">{displayName}</p>
+                        <p className="text-white text-lg font-bold">{tData(displayName)}</p>
                         {tierName && <p className="text-stone-400 text-sm mt-1">{tierName} Tier</p>}
                     </div>
                 </div>

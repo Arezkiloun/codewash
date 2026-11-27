@@ -23,13 +23,6 @@ const BOSS_LEVEL_INTERVAL = 20;
 const MAX_DIFFICULTY = 7;
 const MAX_BADGE_TIER = 7;
 
-// Mob and aura shown on the card of the combat games, renewed after each defeat
-const CARD_MOB_FIELDS = {
-    reading: { mob: 'readingMob', aura: 'readingMobAura' },
-    math: { mob: 'mathMob', aura: 'mathMobAura' },
-    writing: { mob: 'writingMob', aura: 'writingMobAura' },
-};
-
 const isBossLevel = (level) => level % BOSS_LEVEL_INTERVAL === 0;
 
 // Total XP of a mob is split evenly between the hits needed to defeat it, the last hit gets the rounding rest
@@ -52,15 +45,8 @@ const defeatedMob = (skill, encounterType) => {
 // New mobs and auras after a defeat
 const renewMobs = (next, skill, skillId, encounterType) => {
     if (skillId === 'memory') next.memoryMob = getRandomFriendlyMob();
-    if (skillId === 'patterns') {
-        next.patternMob = getRandomMob(skill.currentMob);
-        next.patternMobAura = getRandomAura();
-    }
-    const card = CARD_MOB_FIELDS[skillId];
-    if (card) {
-        next[card.mob] = getRandomMob(skill[card.mob]);
-        next[card.aura] = getRandomAura();
-    }
+    // The card mob itself is renewed by resolveHit, outside boss levels
+    next.currentMobAura = getRandomAura();
     if (encounterType === 'miniboss') {
         next.currentMiniboss = getRandomMiniboss();
         next.currentMinibossAura = getRandomAura();
