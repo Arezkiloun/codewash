@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-// Seule porte entre le jeu et Electron : on n'expose que le strict nécessaire.
+// The only bridge between the game and Electron: expose the minimum needed.
 contextBridge.exposeInMainWorld('gameApp', {
     platform: process.platform,
     captureScreenshot: () => ipcRenderer.invoke('bug-report:screenshot'),

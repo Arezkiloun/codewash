@@ -123,7 +123,7 @@ export const ACHIEVEMENTS = {
             const levels = Object.values(skills).map((s) => s.level || 0);
             const minLevel = Math.min(...levels);
             const count = levels.filter((l) => l >= minLevel).length;
-            return `${count}/6 skills at level ${minLevel}+`;
+            return `${count}/${levels.length} skills at level ${minLevel}+`;
         },
     },
 

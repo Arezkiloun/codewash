@@ -19,7 +19,7 @@
 
 ## Commit messages
 
-[Conventional Commits](https://www.conventionalcommits.org/): `type(scope): short sentence`, in English, imperative, lowercase, no trailing period.
+[Conventional Commits](https://www.conventionalcommits.org/): `type(scope): short sentence`, in English, imperative, lowercase, no trailing period. The CI checks every commit of a pull request (`scripts/check-commits.mjs`); merge commits are skipped.
 
 - Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `ci`, `chore`.
 - Scope: the area touched, such as `combat`, `save`, `voice`, `sound`, `electron`, `debt`.

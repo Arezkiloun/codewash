@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import process from 'node:process';
 import { act, renderHook } from '@testing-library/react';
 import { useProfile } from '@/app/useProfile';
 import { STORAGE_KEYS } from '@/infra/storage';
-import { createInitialSkill } from '@/domain/profileSave';
+import { SAVE_VERSION, createInitialSkill } from '@/domain/profileSave';
 
 const saved = (key) => JSON.parse(localStorage.getItem(key));
 const saveOf = (profileId) => saved(STORAGE_KEYS.profileSave(profileId));
@@ -54,6 +55,22 @@ describe('useProfile', () => {
         rerender();
         expect(result.current.stats.loginDates).toEqual(['2026-01-15']);
         expect(saveOf(1).stats.loginDates).toEqual(['2026-01-15']);
+    });
+
+    // C-16: playing at 00:30 in France counts for the new day
+    it('records the local day of the login', () => {
+        const systemTimeZone = process.env.TZ;
+        process.env.TZ = 'Europe/Paris';
+        vi.setSystemTime(new Date('2026-01-15T23:30:00Z'));
+        const { result } = renderHook(() => useProfile());
+        process.env.TZ = systemTimeZone;
+        expect(result.current.stats.loginDates).toEqual(['2026-01-16']);
+    });
+
+    // C-03: every save says its format
+    it('saves the format version with the profile', () => {
+        renderHook(() => useProfile());
+        expect(saveOf(1)).toMatchObject({ version: SAVE_VERSION, theme: 'minecraft' });
     });
 
     it('does not record a login already saved for today', () => {

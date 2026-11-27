@@ -171,41 +171,17 @@ describe('gameUtils', () => {
         });
 
         describe('combat skills on hostile levels', () => {
-            it('returns stored mob for reading skill', () => {
-                expect(getMobForSkill({ id: 'reading' }, { level: 1, readingMob: 'Creeper' })).toBe('Creeper');
+            it.each(['reading', 'math', 'writing', 'patterns'])('returns the card mob stored for %s', (id) => {
+                expect(getMobForSkill({ id }, { level: 1, currentMob: 'Creeper' })).toBe('Creeper');
             });
 
-            it('falls back to getRandomMob(null) for reading skill if readingMob is missing', () => {
-                vi.spyOn(Math, 'random').mockReturnValue(0);
-                expect(getMobForSkill({ id: 'reading' }, { level: 1 })).toBe('Blaze');
-            });
-
-            it('returns stored mob for math skill', () => {
-                expect(getMobForSkill({ id: 'math' }, { level: 1, mathMob: 'Skeleton' })).toBe('Skeleton');
-            });
-
-            it('falls back to getRandomMob(null) for math skill if mathMob is missing', () => {
-                vi.spyOn(Math, 'random').mockReturnValue(0);
-                expect(getMobForSkill({ id: 'math' }, { level: 1 })).toBe('Blaze');
-            });
-
-            it('returns stored mob for writing skill', () => {
-                expect(getMobForSkill({ id: 'writing' }, { level: 1, writingMob: 'Spider' })).toBe('Spider');
-            });
-
-            it('falls back to getRandomMob(null) for writing skill if writingMob is missing', () => {
-                vi.spyOn(Math, 'random').mockReturnValue(0);
-                expect(getMobForSkill({ id: 'writing' }, { level: 1 })).toBe('Blaze');
-            });
-
-            it('returns stored mob for patterns skill', () => {
-                expect(getMobForSkill({ id: 'patterns' }, { level: 1, patternMob: 'Zombie' })).toBe('Zombie');
-            });
-
-            it('falls back to getRandomMob(null) for patterns skill if patternMob is missing', () => {
-                vi.spyOn(Math, 'random').mockReturnValue(0);
-                expect(getMobForSkill({ id: 'patterns' }, { level: 1 })).toBe('Blaze');
-            });
+            it.each(['reading', 'math', 'writing', 'patterns'])(
+                'falls back to a random mob for %s without one',
+                (id) => {
+                    vi.spyOn(Math, 'random').mockReturnValue(0);
+                    expect(getMobForSkill({ id }, { level: 1 })).toBe('Blaze');
+                },
+            );
         });
 
         describe('fallback for unknown skill id', () => {
@@ -405,15 +381,23 @@ describe('gameUtils', () => {
             expect(problem.answer).toBe('6');
         });
 
-        it('produces negative result when a is 0 in subtraction', () => {
-            // Current behavior, suspected bug: when a = 0, b = floor(random * 0) + 1 = 1, resulting in 0 - 1 = -1 despite "// Ensure positive result"
+        // C-13: a child never gets a result below zero
+        it('subtracts 0 from 0 instead of 1 when a is 0', () => {
             vi.spyOn(Math, 'random')
                 .mockReturnValueOnce(0.9) // op: '-'
                 .mockReturnValueOnce(0) // a: 0
-                .mockReturnValueOnce(0); // b: floor(0 * 0) + 1 = 1
+                .mockReturnValueOnce(0.99); // b: between 0 and 0
             const problem = generateMathProblem(3);
-            expect(problem.question).toBe('0 - 1 = ?');
-            expect(problem.answer).toBe('-1');
+            expect(problem.question).toBe('0 - 0 = ?');
+            expect(problem.answer).toBe('0');
+        });
+
+        it('never gives a negative subtraction', () => {
+            [0, 0.2, 0.5, 0.99].forEach((value) => {
+                vi.spyOn(Math, 'random').mockReturnValueOnce(0.9).mockReturnValue(value);
+                expect(Number(generateMathProblem(3).answer)).toBeGreaterThanOrEqual(0);
+                vi.restoreAllMocks();
+            });
         });
 
         it('generates multiplication problem for difficulty 4', () => {
