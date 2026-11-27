@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { BASE_ASSETS, SKILL_DATA } from '../data/gameData';
-import { generateMathProblem, getEncounterType, getReadingWord, getWordForDifficulty } from '../domain/gameUtils';
+import { getEncounterType, getWordForDifficulty } from '../domain/gameUtils';
+import { getGame } from '../games/registry';
 import { MAX_PLAYER_HEALTH, planHit, recordDefeat, resolveHit, resolveWrongAnswer } from '../domain/combat';
 import {
     playClick,
@@ -19,18 +20,12 @@ import { random } from '../infra/random';
 const BOSS_HEALING_ANIMATION_DURATION = 600;
 
 export const generateChallenge = (type, diff) => {
-    // Math: Use difficulty-based problem generation
-    if (type === 'math') {
-        return generateMathProblem(diff);
-    }
+    // Games of the registry build their own challenge
+    const game = getGame(type);
+    if (game) return game.createChallenge(diff);
     // Patterns: Simon Says - no challenge data needed, handled in SkillCard
     if (type === 'patterns') {
         return { type: 'patterns', question: 'Simon Says!', answer: 'WIN' };
-    }
-    // Reading: Use difficulty-based word selection
-    if (type === 'reading') {
-        const word = getReadingWord(diff);
-        return { type, question: word, answer: word };
     }
     // Writing: Use difficulty-based word selection from comprehensive index
     if (type === 'writing') {

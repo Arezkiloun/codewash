@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { HOMOPHONES } from '../data/gameData';
+import { isReadingAnswer, isReadingMiss } from '../games/reading/answer';
 
-const MIN_SPOKEN_TEXT_LENGTH = 2;
 export const MIC_OFF_TEXT = 'Mic Off';
 // Delay before listening again after the recognition stopped by itself, to avoid rapid restarts
 export const RESTART_DELAY = 100;
@@ -103,9 +102,9 @@ export const useVoice = ({ getChallenge, getBattle, onAnswer }) => {
             setSpokenText(spoken);
             const challenge = options.current.getChallenge();
             if (!challenge || challenge.type !== 'reading') return;
-            if (spoken === challenge.answer || HOMOPHONES[challenge.answer]?.includes(spoken)) {
+            if (isReadingAnswer(spoken, challenge.answer)) {
                 options.current.onAnswer(targetId);
-            } else if (spoken.length >= MIN_SPOKEN_TEXT_LENGTH) {
+            } else if (isReadingMiss(spoken, challenge.answer)) {
                 options.current.onAnswer(targetId, 'WRONG');
             }
         };
