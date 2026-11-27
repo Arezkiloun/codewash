@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Menu, Sparkles, Gift, Maximize, Minimize, Settings, Bug } from 'lucide-react';
 
 // Modules
@@ -15,37 +15,16 @@ import PhantomEvent from '../games/PhantomEvent';
 import AchievementToast from '../ui/common/AchievementToast';
 
 // Utils & Constants
-import {
-    getMobForSkill,
-    getEncounterType,
-    generateMathProblem,
-    getReadingWord,
-    getWordForDifficulty,
-    calculateMobHealth,
-} from '../domain/gameUtils';
-import {
-    BASE_ASSETS,
-    THEME_CONFIG,
-    SKILL_DATA,
-    HOMOPHONES,
-    DIFFICULTY_CONTENT,
-    HOSTILE_MOBS,
-    BOSS_MOBS,
-    MINIBOSS_MOBS,
-} from '../data/gameData';
+import { getMobForSkill, getEncounterType, calculateMobHealth } from '../domain/gameUtils';
+import { THEME_CONFIG, SKILL_DATA, DIFFICULTY_CONTENT, HOSTILE_MOBS, BOSS_MOBS, MINIBOSS_MOBS } from '../data/gameData';
 import {
     getBGMManager,
     setSfxVolume,
     playActionCardLeft,
     playActionCardRight,
     playClick,
-    playDeath,
-    playFail,
     playLevelUp,
     playNotification,
-    playSuccessfulHit,
-    playMobHurt,
-    playMobDeath,
     playAchievement,
 } from '../infra/soundManager';
 import {
@@ -53,15 +32,8 @@ import {
     getNewTierAchievements,
     isAchievementUnlocked,
 } from '../domain/achievementUtils';
-import { MAX_PLAYER_HEALTH, planHit, recordDefeat, resolveHit, resolveWrongAnswer } from '../domain/combat';
 import { useProfile } from './useProfile';
-
-// Voice recognition constants
-const MIN_SPOKEN_TEXT_LENGTH = 2;
-const MIC_OFF_TEXT = 'Mic Off';
-
-// Boss healing animation duration (ms)
-const BOSS_HEALING_ANIMATION_DURATION = 600;
+import { useBattle } from './useBattle';
 
 const App = () => {
     const {
@@ -84,32 +56,18 @@ const App = () => {
         verifyParent,
         resetProfile,
     } = useProfile();
-    const [playerHealth, setPlayerHealth] = useState(MAX_PLAYER_HEALTH);
 
     const [achievementToast, setAchievementToast] = useState(null);
-    const [battlingSkillId, setBattlingSkillId] = useState(null);
-    const [battleDifficulty, setBattleDifficulty] = useState(null); // Track battle's starting difficulty for consistent challenge generation
-    const [challengeData, setChallengeData] = useState(null);
     const [lootBox, setLootBox] = useState(null);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isCosmeticsOpen, setIsCosmeticsOpen] = useState(false);
     const [isResetOpen, setIsResetOpen] = useState(false);
     const [isBugReportOpen, setIsBugReportOpen] = useState(false);
-    const [isListening, setIsListening] = useState(false);
-    const [spokenText, setSpokenText] = useState('');
-    const [damageNumbers, setDamageNumbers] = useState([]);
     const [selectedIndex, setSelectedIndex] = useState(0);
     const [isDragging, setIsDragging] = useState(false);
     const [dragStartX, setDragStartX] = useState(0);
-    const [showDeathOverlay, setShowDeathOverlay] = useState(false);
-    const [showLevelRestored, setShowLevelRestored] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
-    const [bossHealing, setBossHealing] = useState(null); // skillId of boss being healed
-    const recognitionRef = useRef(null);
-    const challengeDataRef = useRef(null);
-    const handleSuccessHitRef = useRef(null); // Latest hit handler, for the speech recognition callback
-    const damageIdRef = useRef(0); // Counter for generating unique damage number IDs
     const [bgmVol, setBgmVol] = useState(0.3);
     const [sfxVol, setSfxVolState] = useState(0.5);
     const bgmManager = useRef(getBGMManager());
@@ -161,11 +119,6 @@ const App = () => {
         setSfxVolume(sfxVol);
     }, [sfxVol]);
 
-    // Keep challengeDataRef in sync with challengeData state for voice listener
-    useEffect(() => {
-        challengeDataRef.current = challengeData;
-    }, [challengeData]);
-
     // Listen for fullscreen changes
     useEffect(() => {
         const handleFullscreenChange = () => {
@@ -199,44 +152,6 @@ const App = () => {
         }
         playClick();
     };
-
-    const generateChallenge = (type, diff) => {
-        // Math: Use difficulty-based problem generation
-        if (type === 'math') {
-            return generateMathProblem(diff);
-        }
-        // Patterns: Simon Says - no challenge data needed, handled in SkillCard
-        if (type === 'patterns') {
-            return { type: 'patterns', question: 'Simon Says!', answer: 'WIN' };
-        }
-        // Reading: Use difficulty-based word selection
-        if (type === 'reading') {
-            const word = getReadingWord(diff);
-            return { type, question: word, answer: word };
-        }
-        // Writing: Use difficulty-based word selection from comprehensive index
-        if (type === 'writing') {
-            const wordData = getWordForDifficulty(diff);
-            // Use displayName in uppercase for the answer (handles multi-word items with spaces)
-            const answer = wordData.displayName.toUpperCase();
-            return {
-                type,
-                question: 'Spell it!',
-                answer,
-                images: [wordData.image],
-                displayName: wordData.displayName,
-            };
-        }
-        // Memory: No specific challenge data, handled in SkillCard
-        if (type === 'memory') return { type: 'memory', question: 'Find Pairs!', answer: 'WIN' };
-        // Cleaning: Manual task
-        return { type: 'manual', question: 'Task Complete?', answer: 'yes' };
-    };
-
-    // Regenerate challenge when difficulty or level changes during active battle
-    // This fixes the issue where challenges use stale difficulty after leveling up
-    // Removed problematic useEffect that was causing infinite loop
-    // The startBattle function already sets battleDifficulty correctly
 
     // Check for achievement unlocks
     const checkAchievements = useCallback((oldStats, newStats, oldSkills, newSkills) => {
@@ -274,146 +189,21 @@ const App = () => {
         [stats, skills, setStats, checkAchievements],
     );
 
-    // Skills and hearts as the answers left them, ahead of the next render: two answers handled
-    // before React renders again (quick voice results) must both count
-    const latest = useRef({ skills, playerHealth });
-    useLayoutEffect(() => {
-        latest.current = { skills, playerHealth };
-    });
-
-    const applySkill = (skillId, skill) => {
-        latest.current = { ...latest.current, skills: { ...latest.current.skills, [skillId]: skill } };
-        setSkills((prev) => ({ ...prev, [skillId]: skill }));
-    };
-
-    const applyHealth = (health) => {
-        latest.current = { ...latest.current, playerHealth: health };
-        setPlayerHealth(health);
-    };
-
-    // Wrong answer: heals a boss, otherwise costs a heart, and a level on death
-    const handleWrongAnswer = () => {
-        const skill = battlingSkillId ? latest.current.skills[battlingSkillId] : null;
-        const {
-            skill: next,
-            playerHealth: health,
-            events,
-        } = resolveWrongAnswer({ skill, playerHealth: latest.current.playerHealth });
-        if (next !== skill) applySkill(battlingSkillId, next);
-        applyHealth(health);
-
-        if (events.bossHealed) {
-            setBossHealing(battlingSkillId);
-            setTimeout(() => setBossHealing(null), BOSS_HEALING_ANIMATION_DURATION);
-        }
-        if (!events.died) {
-            playFail();
-            return;
-        }
-
-        playDeath();
-        setShowDeathOverlay(true);
-        updateStats((prevStats) => ({ ...prevStats, totalDeaths: (prevStats.totalDeaths || 0) + 1 }));
-
-        // End battle after short delay
-        setTimeout(() => {
-            setBattlingSkillId(null);
-            setShowDeathOverlay(false);
-        }, 2000);
-    };
-
-    const handleRightAnswer = (skillId) => {
-        if (!skillId) return;
-        const skillConfig = SKILL_DATA.find((s) => s.id === skillId);
-        const currentSkills = latest.current.skills;
-        const currentSkillState = currentSkills[skillId];
-        const skillDifficulty = currentSkillState.difficulty || 1;
-        const playerLevel = currentSkillState.level;
-        const currentMobName = currentSkillState.currentMob;
-        const { damage, actualDamage, isInstantDefeat, defeats: willDefeatMob } = planHit(currentSkillState, skillId);
-
-        // Show damage numbers and play sounds
-        if (skillConfig.id !== 'memory') {
-            const id = ++damageIdRef.current;
-            setDamageNumbers((prev) => [
-                ...prev,
-                { id, skillId, val: actualDamage, x: Math.random() * 100 - 50, y: Math.random() * 50 - 25 },
-            ]);
-            setTimeout(() => setDamageNumbers((prev) => prev.filter((n) => n.id !== id)), 800);
-
-            // Play mob hurt or death sound based on if mob is defeated
-            if (willDefeatMob) {
-                playMobDeath(currentMobName);
-            } else {
-                playMobHurt(currentMobName);
-            }
-
-            // Play successful hit UI sound
-            playSuccessfulHit();
-        }
-
-        const { skill: next, events } = resolveHit({
-            skill: currentSkillState,
-            skillId,
-            damage,
-            actualDamage,
-            isInstantDefeat,
-            skillDifficulty,
-            playerLevel,
-        });
-        applySkill(skillId, next);
-
-        if (events.defeated) {
-            updateStats((prevStats) => recordDefeat(prevStats, events.defeated), {
-                ...currentSkills,
-                [skillId]: { ...currentSkillState, level: next.level },
-            });
-        }
-
-        if (events.levelRestored) {
-            setShowLevelRestored(true);
-            setTimeout(() => setShowLevelRestored(false), 2000);
-            playNotification();
-        }
-
-        // Badge notification for each boss defeated
-        events.badges.forEach(({ level }) => {
-            setLootBox({
-                level,
-                skillName: skillConfig.fantasyName,
-                item: 'New Rank!',
-                img: BASE_ASSETS.badges.Wood,
-            });
-            playNotification();
-        });
-
-        if (events.leveledUp) playLevelUp();
-
-        // Generate next challenge for continuous gameplay
-        if (skillConfig.hasChallenge && skillConfig.id !== 'memory') {
-            // Use the stored battle difficulty for consistent challenge generation throughout the battle
-            // This ensures bosses don't change difficulty mid-fight and miniboss difficulty+1 is maintained
-            const challengeDiff = battleDifficulty || skillDifficulty;
-            setChallengeData(generateChallenge(skillConfig.challengeType, challengeDiff));
-            // Clear spokenText for reading challenges to prevent stale text from triggering false damage
-            if (skillConfig.challengeType === 'reading') {
-                setSpokenText('');
-            }
-        } else if (skillConfig.id === 'memory') {
-            setBattlingSkillId(null);
-            setBattleDifficulty(null);
-        }
-    };
-
-    const handleSuccessHit = (skillId, isWrong) => {
-        if (isWrong === 'WRONG') handleWrongAnswer();
-        else handleRightAnswer(skillId);
-    };
-
-    // The speech recognition callback outlives the render that created it, so it calls the handler through this ref
-    useEffect(() => {
-        handleSuccessHitRef.current = handleSuccessHit;
-    });
+    const {
+        playerHealth,
+        battlingSkillId,
+        challengeData,
+        damageNumbers,
+        showDeathOverlay,
+        showLevelRestored,
+        bossHealing,
+        isListening,
+        spokenText,
+        toggleListening,
+        handleSuccessHit,
+        startBattle,
+        endBattle,
+    } = useBattle({ skills, setSkills, updateStats, startBGM, showLoot: setLootBox });
 
     // Helper function to set difficulty for a specific skill
     const setSkillDifficulty = (skillId, newDiff) => {
@@ -485,160 +275,10 @@ const App = () => {
         }
     };
 
-    const startBattle = (id) => {
-        const skill = SKILL_DATA.find((s) => s.id === id);
-        setBattlingSkillId(id);
-        // Use the skill's current difficulty setting
-        const currentDiff = skills[id].difficulty || 1;
-        const playerLevel = skills[id].level;
-
-        // For miniboss encounters, use difficulty+1 for content (capped at 7)
-        const encounterType = getEncounterType(playerLevel);
-        const challengeDiff = encounterType === 'miniboss' ? Math.min(7, currentDiff + 1) : currentDiff;
-
-        // Store the battle's challenge difficulty so it remains consistent throughout the battle
-        setBattleDifficulty(challengeDiff);
-
-        setChallengeData(generateChallenge(skill.challengeType, challengeDiff));
-        playClick();
-        startBGM(); // Start BGM on first battle (user interaction)
-        if (skill.challengeType === 'reading' && window.webkitSpeechRecognition) startVoiceListener(id);
-    };
-
-    const endBattle = () => {
-        console.log('[Battle] Ending battle, cleaning up speech recognition');
-        setBattlingSkillId(null);
-        setBattleDifficulty(null);
-        setChallengeData(null);
-        stopVoiceRecognition();
-        playClick();
-    };
-
     const handleSwitchProfile = (newId) => {
         if (newId === currentProfile) return;
         playClick();
         switchProfile(newId);
-    };
-
-    // Helper function to stop and cleanup speech recognition
-    const stopVoiceRecognition = () => {
-        if (recognitionRef.current) {
-            try {
-                recognitionRef.current.stop();
-                console.log('[Speech Recognition] Stopped');
-            } catch (error) {
-                console.warn('[Speech Recognition] Error stopping:', error);
-            }
-            recognitionRef.current = null;
-        }
-        setIsListening(false);
-        setSpokenText(MIC_OFF_TEXT);
-    };
-
-    const startVoiceListener = (targetId) => {
-        if (!window.webkitSpeechRecognition) {
-            console.warn('[Speech Recognition] Web Speech API not available');
-            return;
-        }
-
-        // If recognition already exists and is active, don't reinitialize
-        if (recognitionRef.current) {
-            console.log('[Speech Recognition] Already initialized, skipping');
-            return;
-        }
-
-        console.log('[Speech Recognition] Initializing for skill:', targetId);
-        recognitionRef.current = new window.webkitSpeechRecognition();
-        recognitionRef.current.lang = 'en-US';
-        recognitionRef.current.continuous = true;
-
-        recognitionRef.current.onstart = () => {
-            console.log('[Speech Recognition] Started listening');
-            setIsListening(true);
-            setSpokenText('Listening...');
-        };
-
-        recognitionRef.current.onend = () => {
-            console.log('[Speech Recognition] Ended');
-            setIsListening(false);
-            // Auto-restart if still in Reading challenge
-            // Note: battlingSkillId is intentionally checked from closure - if battle has ended
-            // by the time this timeout fires, we don't want to restart (which is the desired behavior)
-            if (battlingSkillId === 'reading' || targetId === 'reading') {
-                // Small delay before restarting to avoid rapid restarts
-                setTimeout(() => {
-                    // Double-check that we're still in reading challenge
-                    if (battlingSkillId === 'reading') {
-                        console.log('[Speech Recognition] Auto-restarting');
-                        recognitionRef.current = null; // Clear ref to allow restart
-                        startVoiceListener(targetId);
-                    }
-                }, 100);
-            } else {
-                setSpokenText(MIC_OFF_TEXT);
-            }
-        };
-
-        recognitionRef.current.onerror = (event) => {
-            console.error('[Speech Recognition] Error:', event.error);
-            if (event.error === 'no-speech') {
-                console.log('[Speech Recognition] No speech detected, continuing...');
-            } else if (event.error === 'not-allowed') {
-                console.error('[Speech Recognition] Microphone permission denied');
-                setSpokenText('Mic permission denied');
-                setIsListening(false);
-            } else {
-                console.error('[Speech Recognition] Error type:', event.error);
-            }
-        };
-
-        recognitionRef.current.onresult = (e) => {
-            const t = e.results[e.results.length - 1][0].transcript
-                .toUpperCase()
-                .replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, '');
-            console.log('[Speech Recognition] Recognized text:', t);
-            setSpokenText(t);
-            // Use the ref to get the CURRENT challenge data
-            const currentChallenge = challengeDataRef.current;
-            if (currentChallenge && currentChallenge.type === 'reading') {
-                if (t === currentChallenge.answer || HOMOPHONES[currentChallenge.answer]?.includes(t)) {
-                    console.log('[Speech Recognition] Correct answer!');
-                    handleSuccessHitRef.current(targetId || battlingSkillId);
-                } else if (t && t.length >= MIN_SPOKEN_TEXT_LENGTH) {
-                    // Wrong answer - trigger error feedback
-                    console.log('[Speech Recognition] Wrong answer');
-                    handleSuccessHitRef.current(targetId || battlingSkillId, 'WRONG');
-                }
-            }
-        };
-
-        try {
-            recognitionRef.current.start();
-            console.log('[Speech Recognition] Start command issued');
-        } catch (error) {
-            console.error('[Speech Recognition] Failed to start:', error);
-        }
-    };
-
-    // Toggle mic on/off when mic button is clicked
-    const toggleMicListener = (targetId) => {
-        console.log('[Mic Toggle] isListening:', isListening);
-
-        if (!window.webkitSpeechRecognition) {
-            console.warn('[Mic Toggle] Web Speech API not available');
-            setSpokenText('Mic not available');
-            return;
-        }
-
-        // If currently listening, stop it
-        if (recognitionRef.current && isListening) {
-            console.log('[Mic Toggle] Stopping recognition');
-            stopVoiceRecognition();
-        } else {
-            // If not listening, start it
-            console.log('[Mic Toggle] Starting recognition');
-            startVoiceListener(targetId);
-        }
     };
 
     useEffect(() => {
@@ -1038,7 +678,7 @@ const App = () => {
                                     onStartBattle={() => startBattle(item.id)}
                                     onEndBattle={endBattle}
                                     onMathSubmit={(val) => handleSuccessHit(item.id, val)}
-                                    onMicClick={() => toggleMicListener(item.id)}
+                                    onMicClick={() => toggleListening(item.id)}
                                     difficulty={skills[item.id].difficulty || 1}
                                     setDifficulty={(newDiff) => setSkillDifficulty(item.id, newDiff)}
                                     unlockedDifficulty={Math.min(7, Math.floor(skills[item.id].level / 20) + 1)}
