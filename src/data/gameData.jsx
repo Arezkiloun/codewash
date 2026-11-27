@@ -6,6 +6,7 @@ export const BASE_ASSETS = {
         Cleaning: 'assets/skills/cleaning_icon.gif',
         Memory: 'assets/skills/farm_icon.png',
         Patterns: 'assets/skills/pattern_icon.png',
+        Trivia: 'assets/items/book.gif',
     },
     badges: {
         Wood: 'assets/badges/wood_badge.png',
@@ -719,5 +720,20 @@ export const SKILL_DATA = [
         hasChallenge: true,
         challengeType: 'patterns',
         mobOffset: 20,
+    },
+    {
+        id: 'trivia',
+        name: 'Trivia',
+        class: 'Trivia',
+        fantasyName: 'Lectern',
+        actionName: 'Answer!',
+        taskDescription: 'Answer the questions of the ancient library to strike down your foes!',
+        img: BASE_ASSETS.skillIcons['Trivia'],
+        colorStyle: { background: 'linear-gradient(to bottom, #0f766e, #115e59)' },
+        accent: 'text-teal-400',
+        boss: 'Elder Guardian',
+        hasChallenge: true,
+        challengeType: 'trivia',
+        mobOffset: 24,
     },
 ];

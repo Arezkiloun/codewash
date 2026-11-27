@@ -7,9 +7,9 @@ describe('games registry', () => {
     afterEach(() => vi.restoreAllMocks());
 
     it('finds every game by challenge type', () => {
-        expect(Object.keys(GAMES)).toEqual(['reading', 'math', 'writing', 'cleaning', 'memory', 'patterns']);
+        expect(Object.keys(GAMES)).toEqual(['reading', 'math', 'writing', 'cleaning', 'memory', 'patterns', 'trivia']);
         expect(getGame('math')).toBe(GAMES.math);
-        expect(getGame('trivia')).toBeNull();
+        expect(getGame('chess')).toBeNull();
     });
 
     it('gives each game a screen and a challenge', () => {
