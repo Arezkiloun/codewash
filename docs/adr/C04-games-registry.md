@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-The six mini-games of the prototype were written inside `SkillCard.jsx` (1,112 lines before the split): each one as an `if` on the skill id, with its own state, timers and sounds mixed with the card. Their challenges were built by a chain of `if` on the game type in `App.jsx` (`generateChallenge`). Adding a game, which the client asked for (trivia, New game+), meant editing the card, `App` and that chain, with no test able to say what else broke. The same knowledge, "which game shows which mob field", was also copied in two places (see C03).
+The six mini-games of the prototype were written inside `SkillCard.jsx` (1,111 lines in the prototype, formatted): each one as an `if` on the skill id, with its own state, timers and sounds mixed with the card. Their challenges were built by a chain of `if` on the game type in `App.jsx` (`generateChallenge`). Adding a game, which the client asked for (trivia, New game+), meant editing the card, `App` and that chain, with no test able to say what else broke. The same knowledge, "which game shows which mob field", was also copied in two places (see C03).
 
 ## Decision
 
@@ -20,6 +20,6 @@ We did not make games plugins loaded at run time: the list is small, known at bu
 ## Consequences
 
 - Adding a game is a folder, one registry line and one card entry, described in [HOW_TO_ADD_A_GAME.md](../HOW_TO_ADD_A_GAME.md). Trivia was added this way: 7 files, no change to `App.jsx`, `SkillCard.jsx` or `useBattle.js`.
-- `SkillCard.jsx`: 1,112 → 494 lines, games inside 6 → 0. Each game screen is tested alone (`tests/unit/games/`).
+- `SkillCard.jsx`: 1,111 → 496 lines, most complex function 107 → 65, games inside 6 → 0. Each game screen is tested alone (`tests/unit/games/`).
 - Memory and cleaning still have a few special cases in `useBattle.js` and `App.jsx` (no damage numbers, no new round after a win, a friendly mob). Moving them into card options is left as debt (C-28 in [DEBT.md](../DEBT.md)): they do not block a new standard game.
 - The registry is the single place a new game is declared: forgetting it, or a theme name, fails a test before it reaches a player.
