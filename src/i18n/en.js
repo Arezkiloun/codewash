@@ -26,6 +26,7 @@ export default {
     'settings.sfxVolume': 'SFX Volume',
     'settings.dangerZone': 'Danger Zone',
     'settings.deleteProgress': 'DELETE PROFILE PROGRESS',
+    'loading.title': 'Loading',
     'app.previous': 'Previous skill',
     'app.next': 'Next skill',
     'app.language': 'Language',

@@ -77,6 +77,7 @@ export default {
     'settings.sfxVolume': 'Volume des effets',
     'settings.dangerZone': 'Zone dangereuse',
     'settings.deleteProgress': 'SUPPRIMER LA PROGRESSION DU PROFIL',
+    'loading.title': 'Chargement',
     'app.previous': 'Compétence précédente',
     'app.next': 'Compétence suivante',
     'app.language': 'Langue',
