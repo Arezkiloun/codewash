@@ -19,17 +19,22 @@ the page may contact.
 - The report is sent with an HTTP request to the URL in `VITE_BUG_REPORT_URL`.
 - If the variable is missing or the request fails, the report is downloaded as
   a file, so the player can send it manually.
-- The URL lives in `.env.local`, which is git-ignored. It is shared privately,
-  never in the repository.
+- The URL lives in `.env.local`, which is git-ignored, for local builds. The
+  Windows build reads it from the GitHub secret `BUG_REPORT_URL`
+  (`.github/workflows/build-exe.yml`). It is never in the repository.
+- The report is sent as multipart: a short summary in `content`, the report and
+  the save as attached JSON files.
 - If the request is sent from the page, `https://discord.com` is added to
   `connect-src` in the CSP.
 
 ## Consequences
 
-- `VITE_` variables are embedded in the bundle at build time. The URL can be
-  read from the built app. Keeping it out of the repository protects it from
-  the source code, not from someone who inspects the build. The soutenance
-  should say so.
+- `VITE_` variables are embedded in the bundle at build time. Anyone who has
+  the exe can read the URL, post to the channel or delete the webhook. Keeping
+  it out of the repository protects it from the source code, not from someone
+  who inspects the build. Accepted risk for this school project; the soutenance
+  should say so. If the URL leaks: regenerate the webhook in Discord, then
+  update the `BUG_REPORT_URL` secret.
 - A missing or wrong URL does not lose the report: the download fallback
   covers it.
 - The reception test (#42) must not call the real webhook. It checks the

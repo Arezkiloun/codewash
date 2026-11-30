@@ -90,6 +90,7 @@ To add a language, copy `src/i18n/fr.js` to `src/i18n/<code>.js`, translate its 
 
 - [Architecture, with diagrams](docs/ARCHITECTURE.md)
 - [How to add a mini-game](docs/HOW_TO_ADD_A_GAME.md)
+- [How to add a theme](docs/HOW_TO_ADD_A_THEME.md), no programming needed
 - [Architecture decisions](docs/adr/) (ADR)
 - [Technical debt register, with before and after measures](docs/DEBT.md)
 - [Launch guide for non-developers](docs/RUNBOOK.md) and [bug reports](docs/BUG_REPORTING.md) (in French)

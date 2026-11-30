@@ -30,6 +30,12 @@
         -ms-overflow-style: none;
         scrollbar-width: none;
     }
+
+    /* A thin scroll bar that stays visible, so a list shows it has more */
+    .scrollbar-visible {
+        scrollbar-width: thin;
+        scrollbar-color: #94a3b8 transparent;
+    }
 }
 
 /* Phantom fly-by event animations */

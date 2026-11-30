@@ -2,9 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org): 1.0.0 is the prototype as received (tag `baseline`), then one minor version per day of merges. The versions are documentation only: no git tag is created, since a `v*` tag starts the Windows build and a release.
 
-## 1.6.0 (2026-11-27)
+## 1.7.0 (2026-11-30)
 
-Pull requests open on 26/11/2026. When they are merged, move them to a new version with the merge date.
+### Added
+
+- Two themes, Fantasy and Sci-Fi, a visible scroll bar in the theme menu, and `docs/HOW_TO_ADD_A_THEME.md` for non-developers (#59).
+
+### Fixed
+
+- The Spy theme showed the Minecraft background and a placeholder logo; K-Pop, Pokemon and Spy showed a broken image on the back of the memory cards (#59).
+- The debt register lost the tables duplicated by merges, and its statuses follow the closed issues.
+
+## 1.6.0 (2026-11-27)
 
 ### Added
 

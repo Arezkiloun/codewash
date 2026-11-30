@@ -268,7 +268,7 @@ export const THEME_CONFIG = {
         },
         assets: {
             logo: 'assets/themes/kpop_logo.png',
-            cardBack: 'assets/themes/kpop_memorycard.jpg',
+            cardBack: 'assets/themes/kpop_card.svg',
             mobs: {},
         },
         skills: {
@@ -290,7 +290,7 @@ export const THEME_CONFIG = {
         },
         assets: {
             logo: 'assets/themes/pokemon_logo.png',
-            cardBack: 'assets/themes/pokemon_memorycard.jpg',
+            cardBack: 'assets/themes/pokemon_card.svg',
             mobs: {},
         },
         skills: {
@@ -306,13 +306,13 @@ export const THEME_CONFIG = {
     spy: {
         name: 'Spy',
         style: {
-            backgroundImage: `url('assets/themes/minecraft.png')`,
+            backgroundImage: `url('assets/themes/spy.png')`,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
         },
         assets: {
-            logo: 'assets/themes/spy_logo.png',
-            cardBack: 'assets/themes/spy_memorycard.jpg',
+            logo: 'assets/themes/spy_logo.svg',
+            cardBack: 'assets/themes/spy_card.svg',
             mobs: {},
         },
         skills: {
@@ -325,6 +325,50 @@ export const THEME_CONFIG = {
             trivia: { name: 'Interrogation', boss: 'Informant' },
         },
     },
+    fantasy: {
+        name: 'Fantasy',
+        style: {
+            backgroundImage: `url('assets/themes/fantasy.png')`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+        },
+        assets: {
+            logo: 'assets/themes/fantasy_logo.svg',
+            cardBack: 'assets/themes/fantasy_card.svg',
+            mobs: {},
+        },
+        skills: {
+            reading: { name: 'Spell Reading' },
+            math: { name: 'Potion Brewing' },
+            writing: { name: 'Rune Writing' },
+            cleaning: { name: 'Treasure Hunt' },
+            memory: { name: 'Enchanted Cards' },
+            patterns: { name: 'Star Charts' },
+            trivia: { name: 'Legends' },
+        },
+    },
+    scifi: {
+        name: 'Sci-Fi',
+        style: {
+            backgroundImage: `url('assets/themes/Scifi.png')`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+        },
+        assets: {
+            logo: 'assets/themes/scifi_logo.svg',
+            cardBack: 'assets/themes/scifi_card.svg',
+            mobs: {},
+        },
+        skills: {
+            reading: { name: 'Star Signals' },
+            math: { name: 'Rocket Science' },
+            writing: { name: 'Code Writing' },
+            cleaning: { name: 'Space Junk' },
+            memory: { name: 'Planet Pairs' },
+            patterns: { name: 'Orbit Patterns' },
+            trivia: { name: 'Galaxy Quiz' },
+        },
+    },
 };
 
 export const THEMES_LIST = [
@@ -332,6 +376,8 @@ export const THEMES_LIST = [
     { id: 'kpop', name: 'K-Pop Demon Hunters', img: 'assets/themes/kpop.jpg' },
     { id: 'pokemon', name: 'Pokemon', img: 'assets/themes/pokemon.jpg' },
     { id: 'spy', name: 'Spy', img: 'assets/themes/spy.png' },
+    { id: 'fantasy', name: 'Fantasy', img: 'assets/themes/fantasy.png' },
+    { id: 'scifi', name: 'Sci-Fi', img: 'assets/themes/Scifi.png' },
 ];
 export const BADGE_TIERS = [
     { level: 20, title: 'Wood' },
