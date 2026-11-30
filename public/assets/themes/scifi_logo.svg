@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 360">
+    <defs>
+        <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#a5f3fc" />
+            <stop offset="1" stop-color="#0891b2" />
+        </linearGradient>
+    </defs>
+    <text x="800" y="262" text-anchor="middle" font-family="Impact, 'Arial Black', sans-serif" font-size="240" letter-spacing="16" fill="url(#fill)" stroke="#000" stroke-width="16" paint-order="stroke">SCI-FI</text>
+</svg>
