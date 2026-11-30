@@ -1,4 +1,4 @@
-const { contextBridge } = require('electron');
+const { contextBridge, ipcRenderer } = require('electron');
 
 // The only bridge between the game and Electron: expose the minimum needed.
 contextBridge.exposeInMainWorld('gameApp', {
