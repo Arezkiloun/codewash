@@ -8,6 +8,15 @@ It is a React 19 + Vite web app, shipped on Windows as a portable Electron execu
 
 This repository is the Code Wash Inc. cleanup of a vibe-coded prototype. The untouched version we received is tagged [`baseline`](../../tree/baseline).
 
+## Context and team
+
+Epitech project (software engineering module), done in a team of two.
+
+- **Arezki Lounis**: platform layer: Electron desktop packaging, sound management, themes and styling, in-game bug reporting, performance, and the technical debt register (`docs/DEBT.md`). Wrote `scripts/metrics.sh` to measure duplication (jscpd), cyclomatic complexity (ESLint) and dependency graphs (madge) against the `baseline`.
+- **Théo Busiris**: core game logic, save and storage, trivia mini-game.
+
+Method: no rewrite. Characterization tests first, then small reviewed pull requests, each one green on CI.
+
 ## For players and parents
 
 - **What it is:** a game for children. Each card is a mini-game; answering right defeats monsters, earns levels, badges and achievements. Several children can play on the same computer, each with their own profile.
